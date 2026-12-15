@@ -69,20 +69,20 @@
 
     <!-- 底部历史统计 -->
     <div class="stats">
-      <text class="stats-text">胜 {{winCount}} / 负 {{loseCount}} / 净 {{netScore}}</text>
+      <text class="stats-text">胜 {{winCount}} / 负 {{loseCount}} / 净 {{winCount - loseCount}}</text>
     </div>
   </div>
 </template>
 
 <style>
   .page {
-    width: 100%;
-    height: 100%;
+    width: 466px;
+    height: 466px;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    padding-top: 20px;
-    padding-bottom: 15px;
+    padding-top: 24px;
+    padding-bottom: 16px;
     background-color: #0a0a0a;
   }
 
@@ -112,7 +112,7 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    flex: 1;
+    height: 215px;
   }
 
   .bet-info {
@@ -176,7 +176,7 @@
     align-items: center;
     justify-content: center;
     border-width: 2px;
-    border-color: transparent;
+    border-color: #1a1a1a;
   }
 
   .bet-btn-selected {
@@ -261,27 +261,18 @@
   const INITIAL_SCORE = 500;
   const WIN_MULTIPLIER = 1.98;
 
+  const BET_NAMES = { big: '大', small: '小', odd: '单', even: '双' };
+
   export default {
     data: {
       score: INITIAL_SCORE,
       selectedBet: '',
+      selectedBetName: '',
+      canBet: false,
       gameResult: null,
       winCount: 0,
       loseCount: 0,
       betHistory: []
-    },
-
-    computed: {
-      canBet() {
-        return this.score >= BET_COST && this.selectedBet !== '' && !this.gameResult;
-      },
-      netScore() {
-        return this.winCount - this.loseCount;
-      },
-      selectedBetName() {
-        const names = { big: '大', small: '小', odd: '单', even: '双' };
-        return names[this.selectedBet] || '';
-      }
     },
 
     onInit() {
@@ -291,6 +282,8 @@
     selectBet(betType) {
       if (this.gameResult) return;
       this.selectedBet = betType;
+      this.selectedBetName = BET_NAMES[betType] || '';
+      this.canBet = this.score >= BET_COST && this.selectedBet !== '';
       console.info('选择下注:', betType);
     },
 
@@ -299,6 +292,7 @@
         console.info('无法下注');
         return;
       }
+      this.canBet = false;
 
       // 扣除积分
       this.score -= BET_COST;
@@ -341,6 +335,8 @@
     nextRound() {
       this.gameResult = null;
       this.selectedBet = '';
+      this.selectedBetName = '';
+      this.canBet = false;
       console.info('开始新一局');
     }
   }
