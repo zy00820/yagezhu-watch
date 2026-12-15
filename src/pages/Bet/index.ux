@@ -9,40 +9,39 @@
     <!-- 中部游戏区域 -->
     <div class="game-area">
       <!-- 当前下注状态 -->
-      <div class="bet-info" if="!gameResult">
-        <text class="bet-tip">请选择下注</text>
+      <div class="bet-info" if="{{!gameResult}}">
+        <text class="bet-tip">{{selectedBet ? '已选: ' + selectedBetName : '请选择下注'}}</text>
       </div>
 
       <!-- 游戏结果 -->
-      <div class="result-area" if="gameResult">
-        <text class="result-emoji">{{gameResult.win ? '🎉' : '😢'}}</text>
-        <text class="result-text">{{gameResult.win ? '中了!' : '没中'}}</text>
-        <text class="result-detail">开: {{gameResult.number}}</text>
-        <text class="result-score" if="gameResult.win">+{{gameResult.prize}}分</text>
+      <div class="result-area" if="{{gameResult}}">
+        <text class="{{gameResult.win ? 'result-text-win' : 'result-text-lose'}}">{{gameResult.win ? '中了!' : '没中'}}</text>
+        <text class="result-detail">开奖号码: {{gameResult.number}}</text>
+        <text class="result-score" if="{{gameResult.win}}">+{{gameResult.prize}}分</text>
       </div>
 
       <!-- 下注选项 -->
-      <div class="bet-options" if="!gameResult">
+      <div class="bet-options" if="{{!gameResult}}">
         <div class="bet-row">
-          <div class="{{selectedBet === 'big' ? 'bet-btn-selected' : 'bet-btn'}}" onclick="selectBet" data-bet="big">
+          <div class="{{selectedBet === 'big' ? 'bet-btn-selected' : 'bet-btn'}}" onclick="selectBet('big')">
             <text class="{{selectedBet === 'big' ? 'bet-btn-text-selected' : 'bet-btn-text'}}">大</text>
           </div>
-          <div class="{{selectedBet === 'small' ? 'bet-btn-selected' : 'bet-btn'}}" onclick="selectBet" data-bet="small">
+          <div class="{{selectedBet === 'small' ? 'bet-btn-selected' : 'bet-btn'}}" onclick="selectBet('small')">
             <text class="{{selectedBet === 'small' ? 'bet-btn-text-selected' : 'bet-btn-text'}}">小</text>
           </div>
         </div>
         <div class="bet-row">
-          <div class="{{selectedBet === 'odd' ? 'bet-btn-selected' : 'bet-btn'}}" onclick="selectBet" data-bet="odd">
+          <div class="{{selectedBet === 'odd' ? 'bet-btn-selected' : 'bet-btn'}}" onclick="selectBet('odd')">
             <text class="{{selectedBet === 'odd' ? 'bet-btn-text-selected' : 'bet-btn-text'}}">单</text>
           </div>
-          <div class="{{selectedBet === 'even' ? 'bet-btn-selected' : 'bet-btn'}}" onclick="selectBet" data-bet="even">
+          <div class="{{selectedBet === 'even' ? 'bet-btn-selected' : 'bet-btn'}}" onclick="selectBet('even')">
             <text class="{{selectedBet === 'even' ? 'bet-btn-text-selected' : 'bet-btn-text'}}">双</text>
           </div>
         </div>
       </div>
 
       <!-- 赔率显示 -->
-      <div class="odds-area" if="!gameResult">
+      <div class="odds-area" if="{{!gameResult}}">
         <text class="odds-text">赔率 1.98倍</text>
       </div>
     </div>
@@ -51,7 +50,7 @@
     <div class="footer">
       <!-- 投注按钮 -->
       <input
-        if="!gameResult"
+        if="{{!gameResult}}"
         type="button"
         class="{{canBet ? 'bet-button' : 'bet-button-disabled'}}"
         value="{{canBet ? '下注 10分' : (score < 10 ? '积分不足' : '请先选择')}}"
@@ -60,7 +59,7 @@
 
       <!-- 再来一局按钮 -->
       <input
-        if="gameResult"
+        if="{{gameResult}}"
         type="button"
         class="bet-button"
         value="再来一局"
@@ -132,15 +131,16 @@
     align-items: center;
   }
 
-  .result-emoji {
-    font-size: 60px;
+  .result-text-win {
+    font-size: 44px;
+    font-weight: bold;
+    color: #4caf50;
   }
 
-  .result-text {
-    font-size: 30px;
+  .result-text-lose {
+    font-size: 44px;
     font-weight: bold;
-    color: #ffcc00;
-    margin-top: 5px;
+    color: #888888;
   }
 
   .result-detail {
@@ -277,6 +277,10 @@
       },
       netScore() {
         return this.winCount - this.loseCount;
+      },
+      selectedBetName() {
+        const names = { big: '大', small: '小', odd: '单', even: '双' };
+        return names[this.selectedBet] || '';
       }
     },
 
@@ -284,9 +288,8 @@
       console.info('投注页面初始化, 初始积分:', INITIAL_SCORE);
     },
 
-    selectBet(event) {
+    selectBet(betType) {
       if (this.gameResult) return;
-      const betType = event.target.dataset.bet;
       this.selectedBet = betType;
       console.info('选择下注:', betType);
     },
