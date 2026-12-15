@@ -5,3 +5,4 @@ studio-app/
 dest/
 .cache/
 *.tmp
+build/

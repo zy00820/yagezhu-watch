@@ -2,8 +2,8 @@
   "package": "com.yage.yagezhu",
   "name": "压个注",
   "icon": "/assets/images/icon.png",
-  "versionName": "1.0.3",
-  "versionCode": 4,
+  "versionName": "1.0.4",
+  "versionCode": 5,
   "config": {
     "designWidth": 466
   },
@@ -11,7 +11,7 @@
   "display": {
     "backgroundColor": "#0a0a0a"
   },
-  "appCategory": ["games", "entertainment"],
+  "appCategory": ["games", "pastime"],
   "router": {
     "entry": "pages/Bet",
     "pages": {
