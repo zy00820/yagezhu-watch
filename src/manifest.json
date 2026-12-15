@@ -2,8 +2,8 @@
   "package": "com.yage.yagezhu",
   "name": "压个注",
   "icon": "/assets/images/icon.png",
-  "versionName": "1.0.2",
-  "versionCode": 3,
+  "versionName": "1.0.3",
+  "versionCode": 4,
   "config": {
     "designWidth": 466
   },
