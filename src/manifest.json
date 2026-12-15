@@ -1,0 +1,24 @@
+{
+  "package": "com.yage.yagezhu",
+  "name": "压个注",
+  "icon": "/assets/images/icon.png",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "config": {
+    "designWidth": 466
+  },
+  "deviceTypeList": ["watch-round"],
+  "display": {
+    "backgroundColor": "#0a0a0a"
+  },
+  "appCategory": ["games", "entertainment"],
+  "router": {
+    "entry": "pages/Bet",
+    "pages": {
+      "pages/Bet": {
+        "component": "index"
+      }
+    }
+  },
+  "features": []
+}

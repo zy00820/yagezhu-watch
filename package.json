@@ -1,0 +1,23 @@
+{
+  "name": "yagezhu-watch",
+  "version": "1.0.0",
+  "description": "压个注 - iQOO Watch GT 手表应用",
+  "main": "src/app.ux",
+  "scripts": {
+    "build": "hap build",
+    "release": "hap release --disable-sign",
+    "watch": "hap watch",
+    "clean": "rm -rf dist build"
+  },
+  "keywords": [
+    "iQOO",
+    "Watch",
+    "BlueOS",
+    "压个注"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "hap-toolkit": "^1.9.14"
+  }
+}

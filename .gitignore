@@ -1,0 +1,7 @@
+node_modules/
+*.log
+studio-app/
+.studio-*
+dest/
+.cache/
+*.tmp
