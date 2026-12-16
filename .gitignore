@@ -6,3 +6,4 @@ dest/
 .cache/
 *.tmp
 build/
+sign/

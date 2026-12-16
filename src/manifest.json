@@ -2,8 +2,8 @@
   "package": "com.yage.yagezhu",
   "name": "压个注",
   "icon": "/assets/images/icon.png",
-  "versionName": "1.0.4",
-  "versionCode": 5,
+  "versionName": "1.1.0",
+  "versionCode": 6,
   "config": {
     "designWidth": 466
   },
@@ -12,13 +12,22 @@
     "backgroundColor": "#0a0a0a"
   },
   "appCategory": ["games", "pastime"],
+  "features": [
+    { "name": "blueos.network.fetch" },
+    { "name": "blueos.storage.storage" },
+    { "name": "blueos.app.appmanager.router" }
+  ],
   "router": {
     "entry": "pages/Bet",
     "pages": {
       "pages/Bet": {
-        "component": "index"
+        "component": "index",
+        "path": "/bet"
+      },
+      "pages/Settings": {
+        "component": "index",
+        "path": "/settings"
       }
     }
-  },
-  "features": []
+  }
 }
