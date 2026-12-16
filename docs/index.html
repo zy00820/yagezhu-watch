@@ -173,8 +173,10 @@ const HQ_KEY = 'sb_publishable_csJKpjMoN2IN4Vezf6wfTw_jtQiEUF9'
 const YZ_URL = 'https://scktofdkdxvcgxavxvni.supabase.co'
 const YZ_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNja3RvZmRrZHh2Y2d4YXZ4dm5pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODU2NzIsImV4cCI6MjExMjA2MTY3Mn0.3g3oQbtVkvSmc3I9h96YBtisHqm51B6hlI6gTBx7KSw'
 const ACCOUNTS_URLS = [
-  'https://raw.githubusercontent.com/zy00820/zhanxu-gongfang/main/user-accounts.json',
-  'https://cdn.jsdelivr.net/gh/zy00820/zhanxu-gongfang@main/user-accounts.json'
+  'https://zy00820.github.io/zhanxu-gongfang/user-accounts.json',
+  'https://gh-proxy.com/https://raw.githubusercontent.com/zy00820/zhanxu-gongfang/main/user-accounts.json',
+  'https://cdn.jsdelivr.net/gh/zy00820/zhanxu-gongfang@main/user-accounts.json',
+  'https://raw.githubusercontent.com/zy00820/zhanxu-gongfang/main/user-accounts.json'
 ]
 
 let session = null
@@ -217,6 +219,17 @@ async function findAccount(raw){
   const key = String(raw || '').trim()
   const low = key.toLowerCase()
   return list.find(a => String(a.uid) === key || (a.email && String(a.email).toLowerCase() === low)) || null
+}
+
+async function findProfileByUid(uid){
+  try{
+    const r = await fetch(HQ_URL + '/rest/v1/profiles?select=uid,username,email,level&uid=eq.' + encodeURIComponent(uid) + '&limit=1', {
+      headers: { apikey: HQ_KEY, Authorization: 'Bearer ' + HQ_KEY }
+    })
+    if (!r.ok) return null
+    const rows = await r.json()
+    return rows && rows.length ? rows[0] : null
+  }catch(e){ return null }
 }
 
 async function hqAuth(path, body, token){
@@ -339,14 +352,25 @@ async function doLogin(){
   try{
     let email = raw, acc = null
     if (raw.indexOf('@') === -1){
-      acc = await findAccount(raw)
-      if (!acc) throw new Error('账号不存在')
-      if (!acc.email) throw new Error('该账号未绑定邮箱，请改用邮箱登录')
-      if (acc.hash){
-        const h = await sha256(pwd)
-        if (h !== acc.hash) throw new Error('账号或密码错误')
+      // 优先从恒擎云后端资料表查邮箱（不依赖 GitHub 静态账号文件）
+      const prof = await findProfileByUid(raw)
+      if (prof && prof.email){
+        acc = { uid: prof.uid, name: prof.username || '', email: prof.email }
+        email = prof.email
+      } else {
+        let list = null
+        try { list = await findAccount(raw) } catch(e){
+          throw new Error('账号不存在或账号数据加载失败，请改用邮箱登录')
+        }
+        acc = list
+        if (!acc) throw new Error('账号不存在')
+        if (!acc.email) throw new Error('该账号未绑定邮箱，请改用邮箱登录')
+        if (acc.hash){
+          const h = await sha256(pwd)
+          if (h !== acc.hash) throw new Error('账号或密码错误')
+        }
+        email = acc.email
       }
-      email = acc.email
     } else {
       try { acc = await findAccount(raw) } catch(e){ acc = null }
     }

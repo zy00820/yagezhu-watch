@@ -798,18 +798,28 @@
 
     async init() {
       const saved = readKV(SESSION_KEY)
-      if (saved && saved.pair && saved.uid) {
-        try {
-          const p = await hqRpc('watch_profile', { p_code: saved.pair })
-          if (p && (p.uid || p.name)) {
-            this.pair = saved.pair
-            this.uid = p.uid || saved.uid
-            this.profile = p
-            this.screen = 'home'
-            await this.afterLogin()
-            return
-          }
-        } catch (e) {}
+      if (saved && saved.uid) {
+        this.pair = saved.pair || ''
+        this.uid = String(saved.uid)
+        this.profile = saved.profile || { uid: saved.uid, name: '', level: '' }
+        this.screen = 'home'
+        this.active = 0
+        await this.afterLogin()
+        // 后台静默刷新恒擎云资料（失败也不影响已登录态）
+        if (this.pair) {
+          hqRpc('watch_profile', { p_code: this.pair })
+            .then((p) => {
+              if (p && (p.uid || p.name)) {
+                this.profile = p
+                writeKV(
+                  SESSION_KEY,
+                  JSON.stringify({ pair: this.pair, uid: this.uid, profile: p, ts: Date.now() })
+                )
+              }
+            })
+            .catch(() => {})
+        }
+        return
       }
       this.screen = 'login'
       this.createPair()
@@ -933,12 +943,15 @@
     },
 
     async enterApp() {
-      writeKV(SESSION_KEY, {
-        pair: this.pair,
-        uid: this.uid,
-        profile: this.profile,
-        ts: Date.now()
-      })
+      writeKV(
+        SESSION_KEY,
+        JSON.stringify({
+          pair: this.pair,
+          uid: this.uid,
+          profile: this.profile,
+          ts: Date.now()
+        })
+      )
       this.screen = 'home'
       this.active = 0
       await this.afterLogin()
