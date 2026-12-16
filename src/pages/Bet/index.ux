@@ -1,10 +1,5 @@
 <template>
   <div class="page">
-    <!-- 设置入口 -->
-    <div class="settings-entry" onclick="openSettings">
-      <text class="settings-entry-text">设置</text>
-    </div>
-
     <!-- 顶部积分显示 -->
     <div class="header">
       <text class="score-label">积分</text>
@@ -76,6 +71,19 @@
     <div class="stats">
       <text class="stats-text">胜 {{winCount}} / 负 {{loseCount}} / 净 {{winCount - loseCount}}</text>
     </div>
+
+    <!-- 底部导航 -->
+    <div class="nav-bar">
+      <div class="nav-item" onclick="goHome">
+        <text class="nav-text-active">首页</text>
+      </div>
+      <div class="nav-item" onclick="goLeaderboard">
+        <text class="nav-text">排行榜</text>
+      </div>
+      <div class="nav-item" onclick="goSettings">
+        <text class="nav-text">设置</text>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -86,27 +94,9 @@
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    padding-top: 20px;
-    padding-bottom: 10px;
+    padding-top: 16px;
+    padding-bottom: 92px;
     background-color: #0a0a0a;
-  }
-
-  /* 设置入口 */
-  .settings-entry {
-    position: absolute;
-    top: 28px;
-    right: 130px;
-    width: 76px;
-    height: 36px;
-    border-radius: 18px;
-    background-color: #1a1a1a;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .settings-entry-text {
-    font-size: 17px;
-    color: #cccccc;
   }
 
   /* 积分区域 */
@@ -114,7 +104,7 @@
     flex-direction: column;
     align-items: center;
     width: 100%;
-    padding-top: 10px;
+    padding-top: 4px;
   }
 
   .score-label {
@@ -123,10 +113,10 @@
   }
 
   .score-value {
-    font-size: 52px;
+    font-size: 44px;
     font-weight: bold;
     color: #ffcc00;
-    margin-top: 5px;
+    margin-top: 2px;
   }
 
   /* 游戏区域 */
@@ -135,7 +125,7 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    height: 200px;
+    height: 172px;
   }
 
   .bet-info {
@@ -182,17 +172,17 @@
   .bet-options {
     flex-direction: column;
     align-items: center;
-    margin-top: 15px;
+    margin-top: 8px;
   }
 
   .bet-row {
     flex-direction: row;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
   }
 
   .bet-btn {
-    width: 80px;
-    height: 56px;
+    width: 78px;
+    height: 50px;
     margin: 0 10px;
     border-radius: 12px;
     background-color: #1a1a1a;
@@ -203,8 +193,8 @@
   }
 
   .bet-btn-selected {
-    width: 80px;
-    height: 56px;
+    width: 78px;
+    height: 50px;
     margin: 0 10px;
     border-radius: 12px;
     background-color: #333333;
@@ -215,24 +205,24 @@
   }
 
   .bet-btn-text {
-    font-size: 26px;
+    font-size: 24px;
     font-weight: bold;
     color: #ffffff;
   }
 
   .bet-btn-text-selected {
-    font-size: 26px;
+    font-size: 24px;
     font-weight: bold;
     color: #ffcc00;
   }
 
   /* 赔率 */
   .odds-area {
-    margin-top: 10px;
+    margin-top: 4px;
   }
 
   .odds-text {
-    font-size: 18px;
+    font-size: 16px;
     color: #666666;
   }
 
@@ -243,24 +233,24 @@
   }
 
   .bet-button {
-    width: 320px;
-    height: 64px;
-    border-radius: 32px;
+    width: 300px;
+    height: 56px;
+    border-radius: 28px;
     background-color: #ff4444;
     color: #ffffff;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: bold;
     border-width: 0;
     border-color: #ff4444;
   }
 
   .bet-button-disabled {
-    width: 320px;
-    height: 64px;
-    border-radius: 32px;
+    width: 300px;
+    height: 56px;
+    border-radius: 28px;
     background-color: #333333;
     color: #666666;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: bold;
     border-width: 0;
     border-color: #333333;
@@ -270,23 +260,59 @@
   .stats {
     width: 100%;
     align-items: center;
-    padding-top: 8px;
+    padding-top: 2px;
   }
 
   .stats-text {
-    font-size: 16px;
+    font-size: 14px;
     color: #555555;
+  }
+
+  /* 底部导航 */
+  .nav-bar {
+    position: absolute;
+    bottom: 44px;
+    left: 103px;
+    width: 260px;
+    height: 44px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #141414;
+    border-radius: 22px;
+    border-width: 1px;
+    border-color: #2a2a2a;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .nav-item {
+    width: 78px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nav-text {
+    font-size: 17px;
+    color: #888888;
+  }
+
+  .nav-text-active {
+    font-size: 17px;
+    font-weight: bold;
+    color: #ffcc00;
   }
 </style>
 
 <script>
-  import storage from '@blueos.storage.storage'
   import router from '@blueos.app.appmanager.router'
+  import { getScore, setScore, getDeviceId, getNickname } from '../../common/player'
+  import { submitScore } from '../../common/api'
 
   const BET_COST = 10;
   const INITIAL_SCORE = 500;
   const WIN_MULTIPLIER = 1.98;
-  const SCORE_KEY = 'yagezhu_score';
 
   const BET_NAMES = { big: '大', small: '小', odd: '单', even: '双' };
 
@@ -314,30 +340,21 @@
     },
 
     loadScore() {
-      try {
-        const saved = storage.getSync({ key: SCORE_KEY });
-        if (saved !== '' && saved !== null && saved !== undefined) {
-          const num = Number(saved);
-          if (!isNaN(num)) {
-            this.score = num;
-            return;
-          }
-        }
-      } catch (e) {
-        console.error('读取积分失败', e);
-      }
+      this.score = getScore();
     },
 
     saveScore() {
-      try {
-        storage.set({ key: SCORE_KEY, value: this.score });
-      } catch (e) {
-        console.error('保存积分失败', e);
-      }
+      setScore(this.score);
     },
 
-    openSettings() {
-      router.push({ uri: '/settings' });
+    goHome() {},
+
+    goLeaderboard() {
+      router.replace({ uri: '/leaderboard' });
+    },
+
+    goSettings() {
+      router.replace({ uri: '/settings' });
     },
 
     selectBet(betType) {
@@ -391,6 +408,7 @@
       };
 
       this.saveScore();
+      submitScore(getDeviceId(), getNickname(), this.score);
       console.info('开奖:', number, '下注:', this.selectedBet, win ? '中' : '未中');
     },
 
