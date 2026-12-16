@@ -126,7 +126,7 @@
         <input
           class="set-input-full"
           type="text"
-          value="{{redeemCode}}"
+          value="{{codeInput}}"
           placeholder="输入激活码"
           onchange="onCodeChange"
         />
@@ -134,7 +134,7 @@
           type="button"
           class="{{canRedeem ? 'redeem-btn' : 'redeem-btn-disabled'}}"
           value="{{redeemLoading ? '兑换中...' : '兑换积分'}}"
-          onclick="redeemCode"
+          onclick="redeem"
         />
         <text if="{{redeemMsg}}" class="{{redeemMsgType === 'success' ? 'msg-success' : 'msg-error'}}">{{redeemMsg}}</text>
 
@@ -780,7 +780,7 @@
       rankLoading: false,
       rankError: '',
       nickname: '',
-      redeemCode: '',
+      codeInput: '',
       redeemLoading: false,
       canRedeem: false,
       redeemMsg: '',
@@ -1013,13 +1013,13 @@
     },
 
     onCodeChange(e) {
-      this.redeemCode = e && e.value !== undefined ? String(e.value) : ''
-      this.canRedeem = !this.redeemLoading && this.redeemCode.trim().length > 0
+      this.codeInput = e && e.value !== undefined ? String(e.value) : ''
+      this.canRedeem = !this.redeemLoading && this.codeInput.trim().length > 0
     },
 
-    async redeemCode() {
+    async redeem() {
       if (this.redeemLoading) return
-      const code = String(this.redeemCode || '').trim()
+      const code = String(this.codeInput || '').trim()
       if (!code) {
         this.redeemMsg = '请输入激活码'
         this.redeemMsgType = 'error'
@@ -1049,7 +1049,7 @@
             this.score = this.score + points
           }
           writeKV('yz_score_' + this.uid, this.score)
-          this.redeemCode = ''
+          this.codeInput = ''
           this.canRedeem = false
           this.redeemMsg = '兑换成功，+' + points + ' 积分'
           this.redeemMsgType = 'success'
@@ -1057,12 +1057,12 @@
         } else {
           this.redeemMsg = row && row.message ? row.message : '激活码无效'
           this.redeemMsgType = 'error'
-          this.canRedeem = this.redeemCode.trim().length > 0
+          this.canRedeem = this.codeInput.trim().length > 0
         }
       } catch (e) {
         this.redeemMsg = (e && e.message) || '网络请求失败，请重试'
         this.redeemMsgType = 'error'
-        this.canRedeem = this.redeemCode.trim().length > 0
+        this.canRedeem = this.codeInput.trim().length > 0
       }
       this.redeemLoading = false
     },
