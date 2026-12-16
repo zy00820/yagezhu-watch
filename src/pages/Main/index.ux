@@ -1,0 +1,1163 @@
+<template>
+  <div class="page">
+    <!-- ============ 登录 ============ -->
+    <div class="screen" if="{{screen === 'login'}}">
+      <div class="brand">
+        <div class="brand-ico"><text class="brand-ico-t">注</text></div>
+        <div class="brand-txt">
+          <text class="login-title">压个注</text>
+          <text class="login-sub">iQOO Watch GT · 恒擎云账号</text>
+        </div>
+      </div>
+
+      <div class="seg">
+        <text class="seg-item {{loginTab === 'qr' ? 'seg-on' : ''}}" onclick="switchQr">扫码登录</text>
+        <text class="seg-item {{loginTab === 'pwd' ? 'seg-on' : ''}}" onclick="switchPwd">账号登录</text>
+      </div>
+
+      <div class="pane" if="{{loginTab === 'qr'}}">
+        <div class="qr-box">
+          <image class="qr-img" if="{{qrUrl}}" src="{{qrUrl}}"></image>
+          <text class="qr-empty" if="{{!qrUrl}}">二维码生成中…</text>
+        </div>
+        <text class="qr-code">{{pairCode}}</text>
+        <text class="status">{{loginStatus}}</text>
+        <input class="ghost-btn" type="button" value="刷新二维码" onclick="createPair" />
+      </div>
+
+      <div class="pane" if="{{loginTab === 'pwd'}}">
+        <input class="field" type="text" placeholder="恒擎云账号" value="{{pwdUid}}" onchange="onPwdUid" />
+        <input class="field" type="password" placeholder="密码" value="{{pwdSecret}}" onchange="onPwdSecret" />
+        <text class="err" if="{{pwdErr}}">{{pwdErr}}</text>
+        <input class="primary-btn" type="button" value="{{pwdBusy ? '登录中…' : '登录'}}" onclick="passwordLogin" />
+        <text class="login-tip">使用恒擎云账号登录后同步积分</text>
+      </div>
+    </div>
+
+    <!-- ============ 主界面 ============ -->
+    <div class="screen" if="{{screen === 'home'}}">
+      <!-- 首页 -->
+      <div class="panel home-panel" if="{{active === 0}}">
+        <div class="score-box">
+          <text class="score-label">积分 · {{profile.name || nickname || '玩家'}}</text>
+          <text class="score-value">{{score}}</text>
+        </div>
+
+        <div class="game-area">
+          <div class="bet-info" if="{{!gameResult}}">
+            <text class="bet-tip">{{selectedBet ? '已选: ' + selectedBetName : '请选择下注'}}</text>
+          </div>
+          <div class="result-area" if="{{gameResult}}">
+            <text class="{{gameResult.win ? 'result-win' : 'result-lose'}}">{{gameResult.win ? '中了!' : '没中'}}</text>
+            <text class="result-detail">开奖号码: {{gameResult.number}}</text>
+            <text class="result-score" if="{{gameResult.win}}">+{{gameResult.prize}}分</text>
+          </div>
+
+          <div class="bet-options" if="{{!gameResult}}">
+            <div class="bet-row">
+              <div class="{{selectedBet === 'big' ? 'bet-btn-on' : 'bet-btn'}}" onclick="selectBet('big')">
+                <text class="{{selectedBet === 'big' ? 'bet-btn-t-on' : 'bet-btn-t'}}">大</text>
+              </div>
+              <div class="{{selectedBet === 'small' ? 'bet-btn-on' : 'bet-btn'}}" onclick="selectBet('small')">
+                <text class="{{selectedBet === 'small' ? 'bet-btn-t-on' : 'bet-btn-t'}}">小</text>
+              </div>
+            </div>
+            <div class="bet-row">
+              <div class="{{selectedBet === 'odd' ? 'bet-btn-on' : 'bet-btn'}}" onclick="selectBet('odd')">
+                <text class="{{selectedBet === 'odd' ? 'bet-btn-t-on' : 'bet-btn-t'}}">单</text>
+              </div>
+              <div class="{{selectedBet === 'even' ? 'bet-btn-on' : 'bet-btn'}}" onclick="selectBet('even')">
+                <text class="{{selectedBet === 'even' ? 'bet-btn-t-on' : 'bet-btn-t'}}">双</text>
+              </div>
+            </div>
+          </div>
+          <text class="odds-text" if="{{!gameResult}}">赔率 1.98倍</text>
+        </div>
+
+        <input
+          if="{{!gameResult}}"
+          type="button"
+          class="{{canBet ? 'bet-button' : 'bet-button-disabled'}}"
+          value="{{canBet ? '下注 10分' : (score < 10 ? '积分不足' : '请先选择')}}"
+          onclick="placeBet"
+        />
+        <input
+          if="{{gameResult}}"
+          type="button"
+          class="bet-button"
+          value="再来一局"
+          onclick="nextRound"
+        />
+        <text class="stats-text">胜 {{winCount}} / 负 {{loseCount}} / 净 {{winCount - loseCount}}</text>
+      </div>
+
+      <!-- 排行榜 -->
+      <div class="panel" if="{{active === 1}}">
+        <text class="panel-title">排行榜</text>
+        <text class="panel-sub">最高积分 TOP 8</text>
+        <div class="rank-list" if="{{!rankLoading && !rankError}}">
+          <div class="rank-row" for="{{rankList}}" key="{{$idx}}">
+            <text class="{{$item.top ? 'rank-index-top' : 'rank-index'}}">{{$item.rank}}</text>
+            <text class="rank-name">{{$item.nickname}}</text>
+            <text class="{{$item.top ? 'rank-score-top' : 'rank-score'}}">{{$item.score}}</text>
+          </div>
+          <text class="empty-text" if="{{rankList.length === 0}}">暂无排名，快去下注吧</text>
+        </div>
+        <text class="status-text" if="{{rankLoading}}">加载中...</text>
+        <text class="error-text" if="{{rankError}}" onclick="loadLeaderboard">{{rankError}}，点击重试</text>
+      </div>
+
+      <!-- 设置 -->
+      <div class="panel set-panel" if="{{active === 2}}">
+        <div class="set-row">
+          <text class="field-label">当前积分</text>
+          <div class="score-right">
+            <text class="set-score">{{score}}</text>
+            <text class="refresh-link" onclick="refreshAccountPoints">刷新</text>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <text class="field-label">昵称</text>
+          <input class="set-input" type="text" value="{{nickname}}" placeholder="输入昵称" onchange="onNicknameChange" />
+          <input type="button" class="mini-btn" value="保存" onclick="saveNickname" />
+        </div>
+
+        <input
+          class="set-input-full"
+          type="text"
+          value="{{redeemCode}}"
+          placeholder="输入激活码"
+          onchange="onCodeChange"
+        />
+        <input
+          type="button"
+          class="{{canRedeem ? 'redeem-btn' : 'redeem-btn-disabled'}}"
+          value="{{redeemLoading ? '兑换中...' : '兑换积分'}}"
+          onclick="redeemCode"
+        />
+        <text if="{{redeemMsg}}" class="{{redeemMsgType === 'success' ? 'msg-success' : 'msg-error'}}">{{redeemMsg}}</text>
+
+        <div class="about-box">
+          <text class="about-text">开发者：xbo</text>
+          <text class="about-text">开发团队：雷神团队</text>
+          <text class="about-text">恒擎云账号：{{profile.name || '-'}} · {{uid || '-'}}</text>
+        </div>
+
+        <input type="button" class="logout-btn" value="退出登录" onclick="logout" />
+      </div>
+
+      <!-- 底部导航 -->
+      <div class="tabbar">
+        <text class="tab {{active === 0 ? 'tab-on' : ''}}" onclick="switchTab(0)">首页</text>
+        <text class="tab {{active === 1 ? 'tab-on' : ''}}" onclick="switchTab(1)">排行榜</text>
+        <text class="tab {{active === 2 ? 'tab-on' : ''}}" onclick="switchTab(2)">设置</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 100%;
+    height: 100%;
+    background-color: #0a0a0a;
+    flex-direction: column;
+  }
+
+  .screen {
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    padding: 12px;
+  }
+
+  /* ===== 登录 ===== */
+  .brand {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+
+  .brand-ico {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background-color: #e02020;
+    align-items: center;
+    justify-content: center;
+    margin-right: 10px;
+  }
+
+  .brand-ico-t {
+    font-size: 22px;
+    color: #ffffff;
+    font-weight: bold;
+  }
+
+  .brand-txt {
+    flex-direction: column;
+  }
+
+  .login-title {
+    font-size: 18px;
+    color: #f1f5f9;
+    font-weight: bold;
+  }
+
+  .login-sub {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+
+  .seg {
+    width: 100%;
+    flex-direction: row;
+    background-color: #16233a;
+    border-radius: 12px;
+    padding: 3px;
+    margin-bottom: 10px;
+  }
+
+  .seg-item {
+    flex: 1;
+    text-align: center;
+    font-size: 13px;
+    color: #94a3b8;
+    padding: 8px 0;
+    border-radius: 10px;
+  }
+
+  .seg-on {
+    background-color: #ff4444;
+    color: #ffffff;
+    font-weight: bold;
+  }
+
+  .pane {
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+  }
+
+  .qr-box {
+    width: 160px;
+    height: 160px;
+    background-color: #ffffff;
+    border-radius: 14px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .qr-img {
+    width: 148px;
+    height: 148px;
+  }
+
+  .qr-empty {
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  .qr-code {
+    font-size: 16px;
+    color: #ffcc00;
+    font-weight: bold;
+    letter-spacing: 3px;
+    margin-top: 6px;
+  }
+
+  .status {
+    font-size: 11px;
+    color: #bfdbfe;
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  .ghost-btn {
+    width: 220px;
+    background-color: #1e293b;
+    color: #cbd5e1;
+    font-size: 13px;
+    border-radius: 10px;
+    padding: 9px 0;
+    margin-top: 8px;
+  }
+
+  .field {
+    width: 100%;
+    background-color: #1e293b;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 14px;
+    color: #e2e8f0;
+    margin-bottom: 10px;
+  }
+
+  .err {
+    font-size: 12px;
+    color: #fca5a5;
+    margin-bottom: 8px;
+  }
+
+  .primary-btn {
+    width: 100%;
+    background-color: #ff4444;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 12px;
+    padding: 11px 0;
+    margin-top: 2px;
+  }
+
+  .login-tip {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 10px;
+  }
+
+  /* ===== 主界面 ===== */
+  .panel {
+    width: 100%;
+    height: 374px;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .home-panel {
+    justify-content: space-between;
+    padding-top: 4px;
+    padding-bottom: 2px;
+  }
+
+  .score-box {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .score-label {
+    font-size: 13px;
+    color: #888888;
+  }
+
+  .score-value {
+    font-size: 44px;
+    font-weight: bold;
+    color: #ffcc00;
+    margin-top: 2px;
+  }
+
+  .game-area {
+    width: 100%;
+    height: 178px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bet-tip {
+    font-size: 18px;
+    color: #cccccc;
+  }
+
+  .result-area {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .result-win {
+    font-size: 34px;
+    font-weight: bold;
+    color: #4caf50;
+  }
+
+  .result-lose {
+    font-size: 34px;
+    font-weight: bold;
+    color: #888888;
+  }
+
+  .result-detail {
+    font-size: 16px;
+    color: #888888;
+    margin-top: 4px;
+  }
+
+  .result-score {
+    font-size: 20px;
+    color: #4caf50;
+    margin-top: 4px;
+  }
+
+  .bet-options {
+    flex-direction: column;
+    align-items: center;
+    margin-top: 8px;
+  }
+
+  .bet-row {
+    flex-direction: row;
+    margin-bottom: 8px;
+  }
+
+  .bet-btn {
+    width: 68px;
+    height: 46px;
+    margin: 0 8px;
+    border-radius: 10px;
+    background-color: #1a1a1a;
+    align-items: center;
+    justify-content: center;
+    border-width: 2px;
+    border-color: #1a1a1a;
+  }
+
+  .bet-btn-on {
+    width: 68px;
+    height: 46px;
+    margin: 0 8px;
+    border-radius: 10px;
+    background-color: #333333;
+    align-items: center;
+    justify-content: center;
+    border-width: 2px;
+    border-color: #ffcc00;
+  }
+
+  .bet-btn-t {
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+
+  .bet-btn-t-on {
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffcc00;
+  }
+
+  .odds-text {
+    font-size: 14px;
+    color: #666666;
+    margin-top: 4px;
+  }
+
+  .bet-button {
+    width: 280px;
+    height: 48px;
+    border-radius: 24px;
+    background-color: #ff4444;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: bold;
+    border-width: 0;
+    border-color: #ff4444;
+  }
+
+  .bet-button-disabled {
+    width: 280px;
+    height: 48px;
+    border-radius: 24px;
+    background-color: #333333;
+    color: #666666;
+    font-size: 18px;
+    font-weight: bold;
+    border-width: 0;
+    border-color: #333333;
+  }
+
+  .stats-text {
+    font-size: 12px;
+    color: #555555;
+  }
+
+  /* 排行榜 */
+  .panel-title {
+    font-size: 20px;
+    font-weight: bold;
+    color: #ffffff;
+    margin-top: 4px;
+  }
+
+  .panel-sub {
+    font-size: 11px;
+    color: #666666;
+    margin-top: 2px;
+  }
+
+  .rank-list {
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  .rank-row {
+    width: 330px;
+    height: 32px;
+    flex-direction: row;
+    align-items: center;
+    background-color: #141414;
+    border-radius: 8px;
+    margin-bottom: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .rank-index {
+    width: 30px;
+    font-size: 15px;
+    color: #888888;
+  }
+
+  .rank-index-top {
+    width: 30px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #ffcc00;
+  }
+
+  .rank-name {
+    width: 190px;
+    font-size: 15px;
+    color: #dddddd;
+  }
+
+  .rank-score {
+    width: 80px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #4caf50;
+    text-align: right;
+  }
+
+  .rank-score-top {
+    width: 80px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #ffcc00;
+    text-align: right;
+  }
+
+  .empty-text {
+    font-size: 14px;
+    color: #666666;
+    margin-top: 40px;
+  }
+
+  .status-text {
+    font-size: 14px;
+    color: #888888;
+    margin-top: 40px;
+  }
+
+  .error-text {
+    font-size: 14px;
+    color: #ff6666;
+    margin-top: 40px;
+  }
+
+  /* 设置 */
+  .set-panel {
+    padding-top: 2px;
+  }
+
+  .set-row {
+    width: 342px;
+    height: 36px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .field-label {
+    font-size: 14px;
+    color: #cccccc;
+  }
+
+  .score-right {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .set-score {
+    font-size: 24px;
+    font-weight: bold;
+    color: #ffcc00;
+  }
+
+  .refresh-link {
+    font-size: 11px;
+    color: #3b82f6;
+    margin-left: 8px;
+  }
+
+  .set-input {
+    width: 206px;
+    height: 34px;
+    border-radius: 9px;
+    background-color: #1a1a1a;
+    color: #ffffff;
+    placeholder-color: #666666;
+    font-size: 15px;
+    padding-left: 10px;
+    padding-right: 10px;
+    border-width: 1px;
+    border-color: #333333;
+  }
+
+  .mini-btn {
+    width: 56px;
+    height: 34px;
+    border-radius: 9px;
+    background-color: #333333;
+    color: #dddddd;
+    font-size: 14px;
+    border-width: 0;
+    border-color: #333333;
+  }
+
+  .set-input-full {
+    width: 342px;
+    height: 36px;
+    border-radius: 9px;
+    background-color: #1a1a1a;
+    color: #ffffff;
+    placeholder-color: #666666;
+    font-size: 16px;
+    padding-left: 12px;
+    padding-right: 12px;
+    border-width: 1px;
+    border-color: #333333;
+    margin-top: 2px;
+  }
+
+  .redeem-btn {
+    width: 342px;
+    height: 38px;
+    border-radius: 19px;
+    background-color: #ff4444;
+    color: #ffffff;
+    font-size: 17px;
+    font-weight: bold;
+    border-width: 0;
+    border-color: #ff4444;
+    margin-top: 6px;
+  }
+
+  .redeem-btn-disabled {
+    width: 342px;
+    height: 38px;
+    border-radius: 19px;
+    background-color: #333333;
+    color: #777777;
+    font-size: 17px;
+    font-weight: bold;
+    border-width: 0;
+    border-color: #333333;
+    margin-top: 6px;
+  }
+
+  .msg-success {
+    font-size: 12px;
+    color: #4caf50;
+    margin-top: 4px;
+  }
+
+  .msg-error {
+    font-size: 12px;
+    color: #ff6666;
+    margin-top: 4px;
+  }
+
+  .about-box {
+    flex-direction: column;
+    align-items: center;
+    margin-top: 6px;
+  }
+
+  .about-text {
+    font-size: 11px;
+    color: #777777;
+    margin-top: 2px;
+  }
+
+  .logout-btn {
+    width: 342px;
+    height: 32px;
+    border-radius: 16px;
+    background-color: #1a1a1a;
+    color: #ff8888;
+    font-size: 13px;
+    border-width: 0;
+    border-color: #1a1a1a;
+    margin-top: 8px;
+  }
+
+  /* 底部导航 */
+  .tabbar {
+    width: 100%;
+    height: 44px;
+    flex-direction: row;
+    align-items: center;
+    background-color: #141414;
+    border-radius: 12px;
+    margin-top: 8px;
+  }
+
+  .tab {
+    width: 122px;
+    text-align: center;
+    font-size: 14px;
+    color: #888888;
+  }
+
+  .tab-on {
+    color: #ffcc00;
+    font-weight: bold;
+  }
+</style>
+
+<script>
+  import storage from '@blueos.storage.storage'
+  import { hqRpc, HELPER_URL, QR_API } from '../../common/hq'
+  import { callRpcP, submitScore } from '../../common/api'
+
+  const BET_COST = 10
+  const WIN_MULTIPLIER = 1.98
+  const DEFAULT_SCORE = 500
+  const BET_NAMES = { big: '大', small: '小', odd: '单', even: '双' }
+  const SESSION_KEY = 'yz_hq_session'
+
+  function readKV(key) {
+    try {
+      const v = storage.getSync({ key: key })
+      if (typeof v === 'string' && (v.indexOf('{') === 0 || v.indexOf('[') === 0)) {
+        try {
+          return JSON.parse(v)
+        } catch (e) {}
+      }
+      return v
+    } catch (e) {
+      return null
+    }
+  }
+
+  function writeKV(key, value) {
+    try {
+      storage.set({ key: key, value: value })
+    } catch (e) {}
+  }
+
+  export default {
+    data: {
+      screen: 'login',
+      loginTab: 'qr',
+      pair: '',
+      pairCode: '',
+      qrUrl: '',
+      loginStatus: '正在生成二维码…',
+      pwdUid: '',
+      pwdSecret: '',
+      pwdErr: '',
+      pwdBusy: false,
+      uid: '',
+      profile: { uid: '', name: '', level: '' },
+      score: DEFAULT_SCORE,
+      active: 0,
+      selectedBet: '',
+      selectedBetName: '',
+      canBet: false,
+      gameResult: null,
+      winCount: 0,
+      loseCount: 0,
+      rankList: [],
+      rankLoading: false,
+      rankError: '',
+      nickname: '',
+      redeemCode: '',
+      redeemLoading: false,
+      canRedeem: false,
+      redeemMsg: '',
+      redeemMsgType: ''
+    },
+
+    onInit() {
+      this.pollTimer = null
+      this.init()
+    },
+
+    onDestroy() {
+      this.stopPoll()
+    },
+
+    async init() {
+      const saved = readKV(SESSION_KEY)
+      if (saved && saved.pair && saved.uid) {
+        try {
+          const p = await hqRpc('watch_profile', { p_code: saved.pair })
+          if (p && (p.uid || p.name)) {
+            this.pair = saved.pair
+            this.uid = p.uid || saved.uid
+            this.profile = p
+            this.screen = 'home'
+            await this.afterLogin()
+            return
+          }
+        } catch (e) {}
+      }
+      this.screen = 'login'
+      this.createPair()
+    },
+
+    switchQr() {
+      this.loginTab = 'qr'
+    },
+
+    switchPwd() {
+      this.loginTab = 'pwd'
+    },
+
+    onPwdUid(e) {
+      this.pwdUid = e && e.value !== undefined ? e.value : ''
+    },
+
+    onPwdSecret(e) {
+      this.pwdSecret = e && e.value !== undefined ? e.value : ''
+    },
+
+    createPair() {
+      this.stopPoll()
+      this.pair = ''
+      this.pairCode = ''
+      this.qrUrl = ''
+      this.loginStatus = '正在生成二维码…'
+      hqRpc('create_watch_pair', { p_device: 'iQOO Watch GT' })
+        .then((r) => {
+          const code = r && r.code
+          if (!code) {
+            this.loginStatus = '生成失败，点下方刷新'
+            return
+          }
+          this.pair = code
+          this.pairCode = code
+          this.qrUrl = QR_API + encodeURIComponent(HELPER_URL + '?watch_pair=' + code)
+          this.loginStatus = '用手机扫码，在网页登录恒擎云账号授权'
+          this.startPoll()
+        })
+        .catch(() => {
+          this.loginStatus = '生成失败，点下方刷新'
+        })
+    },
+
+    startPoll() {
+      this.stopPoll()
+      this.pollTimer = setInterval(() => this.pollStatus(), 2500)
+      this.pollStatus()
+    },
+
+    stopPoll() {
+      if (this.pollTimer) {
+        clearInterval(this.pollTimer)
+        this.pollTimer = null
+      }
+    },
+
+    pollStatus() {
+      if (!this.pair) return
+      hqRpc('watch_pair_status', { p_code: this.pair })
+        .then((r) => {
+          const st = r && r.status
+          if (st === 'approved') {
+            this.stopPoll()
+            this.uid = r.uid
+            this.fetchProfileAndEnter()
+          } else if (st === 'expired' || st === 'rejected') {
+            this.stopPoll()
+            this.loginStatus = '二维码已失效，请点击刷新'
+          } else {
+            this.loginStatus = '等待手机授权…'
+          }
+        })
+        .catch(() => {
+          this.loginStatus = '连接中，等待授权…'
+        })
+    },
+
+    async fetchProfileAndEnter() {
+      try {
+        const p = await hqRpc('watch_profile', { p_code: this.pair })
+        if (p && (p.uid || p.name)) {
+          this.profile = p
+          if (p.uid) this.uid = p.uid
+        } else {
+          this.profile = { uid: this.uid, name: '', level: '' }
+        }
+      } catch (e) {
+        this.profile = { uid: this.uid, name: '', level: '' }
+      }
+      await this.enterApp()
+    },
+
+    async passwordLogin() {
+      if (this.pwdBusy) return
+      const uid = String(this.pwdUid || '').trim()
+      const secret = String(this.pwdSecret || '')
+      if (!uid || !secret) {
+        this.pwdErr = '请输入账号和密码'
+        return
+      }
+      this.pwdErr = ''
+      this.pwdBusy = true
+      try {
+        const r = await hqRpc('watch_password_login', { p_uid: uid, p_secret: secret })
+        if (!r || !r.code) {
+          this.pwdErr = '登录失败，请检查账号密码'
+          this.pwdBusy = false
+          return
+        }
+        this.stopPoll()
+        this.pair = r.code
+        this.pairCode = r.code
+        this.uid = r.uid || uid
+        await this.fetchProfileAndEnter()
+      } catch (e) {
+        this.pwdErr = (e && e.message) || '登录失败，请检查账号密码'
+      }
+      this.pwdBusy = false
+    },
+
+    async enterApp() {
+      writeKV(SESSION_KEY, {
+        pair: this.pair,
+        uid: this.uid,
+        profile: this.profile,
+        ts: Date.now()
+      })
+      this.screen = 'home'
+      this.active = 0
+      await this.afterLogin()
+    },
+
+    async afterLogin() {
+      await this.loadAccountPoints()
+      this.initNickname()
+      submitScore(this.uid, this.nickname, this.score)
+    },
+
+    getCachedScore() {
+      const v = readKV('yz_score_' + this.uid)
+      const n = Number(v)
+      return isNaN(n) || v === null || v === undefined || v === '' ? DEFAULT_SCORE : n
+    },
+
+    async loadAccountPoints() {
+      if (!this.uid) {
+        this.score = DEFAULT_SCORE
+        return
+      }
+      try {
+        const rows = await callRpcP('get_watch_account', { p_account_id: this.uid })
+        const row = Array.isArray(rows) ? rows[0] : null
+        if (row && row.points !== undefined && row.points !== null) {
+          this.score = Number(row.points) || 0
+          writeKV('yz_score_' + this.uid, this.score)
+          return
+        }
+      } catch (e) {}
+      this.score = this.getCachedScore()
+    },
+
+    initNickname() {
+      let saved = readKV('yz_nickname')
+      if (!saved) {
+        const name = this.profile && this.profile.name ? String(this.profile.name) : ''
+        saved = name ? name.slice(0, 10) : '玩家' + (1000 + Math.floor(Math.random() * 9000))
+        writeKV('yz_nickname', saved)
+      }
+      this.nickname = String(saved)
+    },
+
+    switchTab(index) {
+      this.active = index
+      if (index === 1) this.loadLeaderboard()
+      if (index === 2) this.refreshAccountPoints()
+    },
+
+    async refreshAccountPoints() {
+      await this.loadAccountPoints()
+    },
+
+    onNicknameChange(e) {
+      this.nickname = e && e.value !== undefined ? String(e.value) : ''
+    },
+
+    saveNickname() {
+      const name = String(this.nickname || '').trim()
+      if (!name) {
+        this.redeemMsg = '昵称不能为空'
+        this.redeemMsgType = 'error'
+        return
+      }
+      const finalName = name.slice(0, 10)
+      this.nickname = finalName
+      writeKV('yz_nickname', finalName)
+      this.redeemMsg = '昵称已保存'
+      this.redeemMsgType = 'success'
+      submitScore(this.uid, finalName, this.score)
+    },
+
+    onCodeChange(e) {
+      this.redeemCode = e && e.value !== undefined ? String(e.value) : ''
+      this.canRedeem = !this.redeemLoading && this.redeemCode.trim().length > 0
+    },
+
+    async redeemCode() {
+      if (this.redeemLoading) return
+      const code = String(this.redeemCode || '').trim()
+      if (!code) {
+        this.redeemMsg = '请输入激活码'
+        this.redeemMsgType = 'error'
+        return
+      }
+      if (!this.uid) {
+        this.redeemMsg = '请先登录恒擎云账号'
+        this.redeemMsgType = 'error'
+        return
+      }
+      this.redeemLoading = true
+      this.canRedeem = false
+      this.redeemMsg = '正在验证激活码...'
+      this.redeemMsgType = ''
+      try {
+        const rows = await callRpcP('redeem_activation_code_account', {
+          p_code: code,
+          p_account_id: this.uid
+        })
+        let row = rows
+        if (Array.isArray(row)) row = row.length > 0 ? row[0] : null
+        if (row && row.success) {
+          const points = Number(row.points) || 0
+          if (row.total !== undefined && row.total !== null) {
+            this.score = Number(row.total) || 0
+          } else {
+            this.score = this.score + points
+          }
+          writeKV('yz_score_' + this.uid, this.score)
+          this.redeemCode = ''
+          this.canRedeem = false
+          this.redeemMsg = '兑换成功，+' + points + ' 积分'
+          this.redeemMsgType = 'success'
+          submitScore(this.uid, this.nickname, this.score)
+        } else {
+          this.redeemMsg = row && row.message ? row.message : '激活码无效'
+          this.redeemMsgType = 'error'
+          this.canRedeem = this.redeemCode.trim().length > 0
+        }
+      } catch (e) {
+        this.redeemMsg = (e && e.message) || '网络请求失败，请重试'
+        this.redeemMsgType = 'error'
+        this.canRedeem = this.redeemCode.trim().length > 0
+      }
+      this.redeemLoading = false
+    },
+
+    selectBet(betType) {
+      if (this.gameResult) return
+      this.selectedBet = betType
+      this.selectedBetName = BET_NAMES[betType] || ''
+      this.canBet = this.score >= BET_COST && this.selectedBet !== ''
+    },
+
+    async placeBet() {
+      if (!this.canBet) return
+      this.canBet = false
+
+      this.score -= BET_COST
+      const number = Math.floor(Math.random() * 10) + 1
+      const isBig = number > 5
+      const isOdd = number % 2 === 1
+
+      let win = false
+      let prize = 0
+      if (this.selectedBet === 'big' && isBig) win = true
+      if (this.selectedBet === 'small' && !isBig) win = true
+      if (this.selectedBet === 'odd' && isOdd) win = true
+      if (this.selectedBet === 'even' && !isOdd) win = true
+
+      if (win) {
+        prize = Math.round(BET_COST * WIN_MULTIPLIER)
+        this.score += prize
+        this.winCount++
+      } else {
+        this.loseCount++
+      }
+
+      this.gameResult = {
+        number: number,
+        win: win,
+        prize: prize,
+        betType: this.selectedBet
+      }
+
+      writeKV('yz_score_' + this.uid, this.score)
+      if (this.uid) {
+        callRpcP('update_watch_account_points', {
+          p_account_id: this.uid,
+          p_points: this.score
+        }).catch(() => null)
+        submitScore(this.uid, this.nickname, this.score)
+      }
+    },
+
+    nextRound() {
+      this.gameResult = null
+      this.selectedBet = ''
+      this.selectedBetName = ''
+      this.canBet = false
+    },
+
+    async loadLeaderboard() {
+      this.rankLoading = true
+      this.rankError = ''
+      try {
+        const rows = await callRpcP('get_leaderboard', { p_limit: 8 })
+        const arr = Array.isArray(rows) ? rows : []
+        this.rankList = arr.map((row, index) => ({
+          rank: index + 1,
+          nickname: row.nickname || '玩家',
+          score: row.score || 0,
+          top: index < 3
+        }))
+      } catch (e) {
+        this.rankError = '网络请求失败'
+      }
+      this.rankLoading = false
+    },
+
+    logout() {
+      this.stopPoll()
+      writeKV(SESSION_KEY, '')
+      this.pair = ''
+      this.pairCode = ''
+      this.qrUrl = ''
+      this.uid = ''
+      this.profile = { uid: '', name: '', level: '' }
+      this.score = DEFAULT_SCORE
+      this.selectedBet = ''
+      this.selectedBetName = ''
+      this.gameResult = null
+      this.canBet = false
+      this.winCount = 0
+      this.loseCount = 0
+      this.screen = 'login'
+      this.loginTab = 'qr'
+      this.createPair()
+    }
+  }
+</script>

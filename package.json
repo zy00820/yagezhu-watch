@@ -1,11 +1,12 @@
 {
   "name": "yagezhu-watch",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "压个注 - iQOO Watch GT 手表应用",
   "main": "src/app.ux",
   "scripts": {
     "build": "hap build",
-    "release": "hap release --disable-sign",
+    "release": "hap release",
+    "release:nosign": "hap release --disable-sign",
     "watch": "hap watch",
     "clean": "rm -rf dist build"
   },
@@ -18,6 +19,9 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "hap-toolkit": "^1.9.14"
-  }
+    "hap-toolkit": "2.1.1"
+  },
+  "browserslist": [
+    "chrome 65"
+  ]
 }

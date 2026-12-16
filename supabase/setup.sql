@@ -112,4 +112,125 @@ grant execute on function public.submit_score(text, text, integer) to anon, auth
 revoke all on function public.get_leaderboard(integer) from public;
 grant execute on function public.get_leaderboard(integer) to anon, authenticated;
 
+-- ============================================================
+-- 恒擎云账号积分（网页辅助激活 + 手表共用）
+-- ============================================================
+
+-- 12. 账号积分表：以恒擎云 uid 为主键，默认 500 积分
+create table if not exists public.watch_accounts (
+  account_id  text primary key,
+  points      integer not null default 500,
+  nickname    text not null default '',
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.watch_accounts enable row level security;
+
+-- 13. 获取账号积分（不存在则自动创建，初始 500）
+create or replace function public.get_watch_account(p_account_id text)
+returns table (account_id text, points integer, nickname text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  v_id text := btrim(coalesce(p_account_id, ''));
+begin
+  if v_id = '' then
+    return;
+  end if;
+  insert into public.watch_accounts(account_id, points)
+  values (v_id, 500)
+  on conflict (account_id) do nothing;
+  return query
+    select a.account_id, a.points, a.nickname
+    from public.watch_accounts a
+    where a.account_id = v_id;
+end;
+$$;
+
+-- 14. 更新账号积分为指定值（下注后调用）
+create or replace function public.update_watch_account_points(p_account_id text, p_points integer)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id text := btrim(coalesce(p_account_id, ''));
+  v_score integer := greatest(coalesce(p_points, 0), 0);
+begin
+  if v_id = '' then
+    return null;
+  end if;
+  insert into public.watch_accounts(account_id, points, updated_at)
+  values (v_id, v_score, now())
+  on conflict (account_id) do update
+    set points = excluded.points, updated_at = now();
+  return v_score;
+end;
+$$;
+
+-- 15. 网页/手表用激活码为账号兑换积分（原子核销）
+create or replace function public.redeem_activation_code_account(p_code text, p_account_id text)
+returns table (success boolean, points integer, total integer, message text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  v_points integer;
+  v_total integer;
+  v_acc text := btrim(coalesce(p_account_id, ''));
+begin
+  if v_acc = '' then
+    return query select false, 0, 0, '账号不能为空'::text;
+    return;
+  end if;
+
+  update public.activation_codes
+     set used = true, used_at = now()
+   where code = upper(btrim(p_code))
+     and used = false
+  returning activation_codes.points into v_points;
+
+  if v_points is null then
+    insert into public.watch_accounts(account_id, points)
+    values (v_acc, 500)
+    on conflict (account_id) do nothing;
+    if exists (
+      select 1 from public.activation_codes c
+      where c.code = upper(btrim(p_code))
+    ) then
+      return query select false, 0,
+        (select a.points from public.watch_accounts a where a.account_id = v_acc),
+        '激活码已被使用'::text;
+    else
+      return query select false, 0,
+        (select a.points from public.watch_accounts a where a.account_id = v_acc),
+        '激活码无效'::text;
+    end if;
+    return;
+  end if;
+
+  insert into public.watch_accounts(account_id, points, updated_at)
+  values (v_acc, 500 + v_points, now())
+  on conflict (account_id) do update
+    set points = public.watch_accounts.points + v_points,
+        updated_at = now()
+  returning public.watch_accounts.points into v_total;
+
+  return query select true, v_points, v_total, '兑换成功'::text;
+end;
+$$;
+
+revoke all on function public.get_watch_account(text) from public;
+grant execute on function public.get_watch_account(text) to anon, authenticated;
+revoke all on function public.update_watch_account_points(text, integer) from public;
+grant execute on function public.update_watch_account_points(text, integer) to anon, authenticated;
+revoke all on function public.redeem_activation_code_account(text, text) from public;
+grant execute on function public.redeem_activation_code_account(text, text) to anon, authenticated;
+
 notify pgrst, 'reload schema';

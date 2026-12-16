@@ -1,0 +1,11 @@
+{
+  "config": {
+    "designWidth": 390
+  },
+  "display": {
+    "menu": false,
+    "fullScreen": true,
+    "titleBar": false,
+    "orientation": "portrait"
+  }
+}

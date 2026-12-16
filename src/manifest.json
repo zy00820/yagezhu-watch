@@ -1,37 +1,42 @@
 {
   "package": "com.yage.yagezhu",
   "name": "压个注",
+  "versionName": "2.0.0",
+  "versionCode": 9,
+  "minPlatformVersion": 1070,
   "icon": "/assets/images/icon.png",
-  "versionName": "1.2.0",
-  "versionCode": 8,
+  "features": [
+    {
+      "name": "blueos.network.fetch"
+    },
+    {
+      "name": "blueos.storage.storage"
+    }
+  ],
+  "permissions": [
+    "system.permission.INTERNET"
+  ],
   "config": {
-    "designWidth": 466
+    "logLevel": "debug",
+    "designWidth": 390
   },
-  "deviceTypeList": ["watch-round"],
+  "router": {
+    "entry": "pages/Main",
+    "pages": {
+      "pages/Main": {
+        "component": "index"
+      }
+    }
+  },
   "display": {
     "backgroundColor": "#0a0a0a"
   },
-  "appCategory": ["games", "pastime"],
-  "features": [
-    { "name": "blueos.network.fetch" },
-    { "name": "blueos.storage.storage" },
-    { "name": "blueos.app.appmanager.router" }
+  "deviceTypeList": [
+    "watch",
+    "watch-square"
   ],
-  "router": {
-    "entry": "pages/Bet",
-    "pages": {
-      "pages/Bet": {
-        "component": "index",
-        "path": "/bet"
-      },
-      "pages/Leaderboard": {
-        "component": "index",
-        "path": "/leaderboard"
-      },
-      "pages/Settings": {
-        "component": "index",
-        "path": "/settings"
-      }
-    }
-  }
+  "appCategory": [
+    "games",
+    "pastime"
+  ]
 }

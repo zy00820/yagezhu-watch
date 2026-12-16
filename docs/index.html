@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>压个注 · 恒擎云账号辅助激活</title>
+<meta name="description" content="压个注手表应用辅助激活页：恒擎云账号登录授权手表登录，网页兑换激活码积分。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23e02020'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle' fill='%23fff' font-family='sans-serif' font-weight='700'%3E%E6%B3%A8%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#05070d; --ink:#eaf2ff; --muted:#8fa3bf; --dim:#5d718f;
+  --line:rgba(255,255,255,.09); --glass:rgba(255,255,255,.045); --glass2:rgba(255,255,255,.07);
+  --blue:#73b8ff; --violet:#a78bfa; --mint:#34d399; --red:#ff4d4f; --gold:#ffcc00; --r:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  min-height:100vh;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;line-height:1.65;padding:26px 16px 46px;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;
+  background:
+    radial-gradient(700px 500px at 82% -6%, rgba(115,184,255,.18), transparent 62%),
+    radial-gradient(640px 480px at 8% 4%, rgba(167,139,250,.14), transparent 65%),
+    radial-gradient(760px 560px at 50% 108%, rgba(52,211,153,.07), transparent 60%);
+}
+.wrap{width:min(440px,100%);margin:0 auto}
+.brand{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:18px}
+.mark{width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#ff5b5b,#d61f1f);display:grid;place-items:center;font-size:24px;font-weight:800;color:#fff;box-shadow:0 10px 26px rgba(224,32,32,.35)}
+.brand h1{font-size:21px;font-weight:700;letter-spacing:.5px}
+.brand p{font-size:12px;color:var(--muted);margin-top:1px}
+.card{
+  background:var(--glass);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px;margin-bottom:14px;backdrop-filter:blur(12px);
+  box-shadow:0 10px 34px rgba(0,0,0,.28);
+}
+.card h2{font-size:15px;font-weight:600;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--blue);box-shadow:0 0 10px var(--blue)}
+.card .desc{font-size:12px;color:var(--muted);margin-bottom:12px}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+input{
+  width:100%;height:44px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(255,255,255,.06);color:var(--ink);font-size:14px;padding:0 13px;outline:none;
+}
+input:focus{border-color:rgba(115,184,255,.55);box-shadow:0 0 0 3px rgba(115,184,255,.12)}
+input::placeholder{color:var(--dim)}
+button{
+  width:100%;height:44px;border-radius:12px;border:0;cursor:pointer;
+  font-size:14px;font-weight:600;color:#fff;margin-top:12px;
+  background:linear-gradient(120deg,#3b82f6,#6366f1);
+  transition:opacity .15s,transform .1s;
+}
+button:active{transform:scale(.99)}
+button.ghost{background:rgba(255,255,255,.08);color:#cbd5e1;border:1px solid var(--line)}
+button.red{background:linear-gradient(120deg,#ff5b5b,#e02424)}
+button.green{background:linear-gradient(120deg,#34d399,#059669)}
+button.small{width:auto;height:34px;padding:0 14px;margin-top:0;font-size:12px;border-radius:10px}
+button:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;align-items:center;gap:10px}
+.row .grow{flex:1}
+.msg{font-size:12px;margin-top:10px;min-height:17px}
+.msg.ok{color:var(--mint)}
+.msg.err{color:#fca5a5}
+.msg.info{color:var(--blue)}
+.pair-code{font-size:26px;font-weight:700;letter-spacing:6px;color:var(--gold);text-align:center;margin:4px 0 10px}
+.user-chip{display:flex;align-items:center;gap:10px;margin-bottom:0}
+.avatar{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#2563eb,#7c3aed);display:grid;place-items:center;font-weight:700;font-size:16px;color:#fff}
+.user-name{font-size:14px;font-weight:600}
+.user-sub{font-size:11px;color:var(--muted)}
+.points-box{display:flex;align-items:flex-end;justify-content:space-between;margin:4px 0 12px}
+.points-num{font-size:34px;font-weight:800;color:var(--gold);line-height:1.1}
+.points-label{font-size:11px;color:var(--muted)}
+.hint{font-size:12px;color:var(--dim);line-height:1.8;margin-top:6px}
+.hidden{display:none!important}
+.footer{text-align:center;font-size:12px;color:var(--dim);margin-top:18px;line-height:1.9}
+.footer a{color:var(--blue);text-decoration:none}
+.footer a:hover{text-decoration:underline}
+.tag{display:inline-block;font-size:11px;color:var(--blue);background:rgba(115,184,255,.12);border:1px solid rgba(115,184,255,.25);border-radius:8px;padding:2px 8px;margin-left:6px;font-weight:400}
+.steps{font-size:12px;color:var(--muted);line-height:1.9;padding-left:18px}
+.steps li{margin-bottom:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="mark">注</div>
+    <div>
+      <h1>压个注 · 辅助激活</h1>
+      <p>iQOO Watch GT · 恒擎云账号授权</p>
+    </div>
+  </div>
+
+  <!-- 登录 -->
+  <div class="card" id="loginCard">
+    <h2><span class="dot"></span>恒擎云账号登录</h2>
+    <p class="desc">使用恒擎云账号（账号或绑定邮箱）登录，登录后可授权手表登录并在网页兑换激活码。</p>
+    <label>账号 / 邮箱</label>
+    <input id="accInput" type="text" placeholder="请输入恒擎云账号或邮箱" autocomplete="username">
+    <label>密码</label>
+    <input id="pwdInput" type="password" placeholder="请输入密码" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button id="loginBtn" onclick="doLogin()">登录</button>
+    <div class="msg err" id="loginMsg"></div>
+  </div>
+
+  <!-- 已登录用户 -->
+  <div class="card hidden" id="userCard">
+    <div class="user-chip">
+      <div class="avatar" id="userAvatar">恒</div>
+      <div class="grow">
+        <div class="user-name" id="userName">恒擎云用户</div>
+        <div class="user-sub" id="userSub">UID -</div>
+      </div>
+      <button class="small ghost" onclick="doLogout()">退出</button>
+    </div>
+  </div>
+
+  <!-- 手表授权 -->
+  <div class="card hidden" id="pairCard">
+    <h2><span class="dot" style="background:var(--violet);box-shadow:0 0 10px var(--violet)"></span>手表登录授权</h2>
+    <p class="desc">在手表「压个注」登录页选择「扫码登录」，手机扫码后会打开本页。确认下方配对码后点击授权。</p>
+    <div class="pair-code" id="pairDisplay">------</div>
+    <label>配对码</label>
+    <input id="pairInput" type="text" maxlength="6" placeholder="6 位配对码" autocapitalize="characters">
+    <button id="pairBtn" class="green" onclick="approvePair()">确认授权手表登录</button>
+    <div class="msg" id="pairMsg"></div>
+  </div>
+
+  <!-- 积分兑换 -->
+  <div class="card hidden" id="pointsCard">
+    <h2><span class="dot" style="background:var(--mint);box-shadow:0 0 10px var(--mint)"></span>激活码兑换积分<span class="tag">与手表同步</span></h2>
+    <p class="desc">输入的激活码会实时核销，积分直接计入当前恒擎云账号，手表端自动同步。</p>
+    <div class="points-box">
+      <div>
+        <div class="points-label">当前积分</div>
+        <div class="points-num" id="pointsNum">--</div>
+      </div>
+      <button class="small ghost" onclick="loadPoints()">刷新</button>
+    </div>
+    <label>激活码</label>
+    <input id="codeInput" type="text" placeholder="例如 YZ-XXXX-XXXX" autocomplete="off" onkeydown="if(event.key==='Enter')doRedeem()">
+    <button id="redeemBtn" class="red" onclick="doRedeem()">立即兑换</button>
+    <div class="msg" id="redeemMsg"></div>
+  </div>
+
+  <!-- 未登录提示 -->
+  <div class="card hidden" id="lockCard">
+    <h2><span class="dot"></span>需要登录</h2>
+    <p class="desc">请先在上方使用恒擎云账号登录，即可授权手表登录并兑换激活码。</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="dot" style="background:var(--dim);box-shadow:none"></span>使用步骤</h2>
+    <ol class="steps">
+      <li>打开手表「压个注」→ 选择「扫码登录」</li>
+      <li>用手机扫描手表二维码进入本页</li>
+      <li>使用恒擎云账号登录并确认授权</li>
+      <li>手表自动登录成功；也可在此输入激活码兑换积分</li>
+    </ol>
+    <p class="hint">账号密码登录：也可以在手表登录页直接选择「账号登录」输入恒擎云账号和密码。</p>
+  </div>
+
+  <div class="footer">
+    恒擎云官方：<a href="https://zy00820.github.io/zhanxu-gongfang/promo.html" target="_blank" rel="noopener">zy00820.github.io/zhanxu-gongfang/promo.html</a><br>
+    压个注 · 开发者 xbo · 开发团队 雷神团队
+  </div>
+</div>
+
+<script>
+const HQ_URL = 'https://dtqvmhknipzqbuflutob.supabase.co'
+const HQ_KEY = 'sb_publishable_csJKpjMoN2IN4Vezf6wfTw_jtQiEUF9'
+const YZ_URL = 'https://scktofdkdxvcgxavxvni.supabase.co'
+const YZ_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNja3RvZmRrZHh2Y2d4YXZ4dm5pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0ODU2NzIsImV4cCI6MjExMjA2MTY3Mn0.3g3oQbtVkvSmc3I9h96YBtisHqm51B6hlI6gTBx7KSw'
+const ACCOUNTS_URLS = [
+  'https://raw.githubusercontent.com/zy00820/zhanxu-gongfang/main/user-accounts.json',
+  'https://cdn.jsdelivr.net/gh/zy00820/zhanxu-gongfang@main/user-accounts.json'
+]
+
+let session = null
+let profile = null
+let pointsValue = null
+let pairCodeFromUrl = ''
+
+function $(id){ return document.getElementById(id) }
+function setMsg(id, text, type){
+  const el = $(id)
+  el.textContent = text || ''
+  el.className = 'msg' + (type ? ' ' + type : '')
+}
+
+async function sha256(text){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('')
+}
+
+let accountsCache = null
+async function loadAccounts(){
+  if (accountsCache) return accountsCache
+  let lastErr = null
+  for (const url of ACCOUNTS_URLS){
+    try{
+      const r = await fetch(url, { cache: 'no-store' })
+      if (!r.ok) throw new Error('HTTP ' + r.status)
+      const data = await r.json()
+      let list = []
+      if (Array.isArray(data)) list = data
+      else if (data && typeof data === 'object') list = Object.keys(data).map(k => Object.assign({ uid: k }, data[k]))
+      accountsCache = list
+      return list
+    }catch(e){ lastErr = e }
+  }
+  throw new Error('账号数据加载失败：' + ((lastErr && lastErr.message) || '网络异常'))
+}
+async function findAccount(raw){
+  const list = await loadAccounts()
+  const key = String(raw || '').trim()
+  const low = key.toLowerCase()
+  return list.find(a => String(a.uid) === key || (a.email && String(a.email).toLowerCase() === low)) || null
+}
+
+async function hqAuth(path, body, token){
+  const headers = { 'Content-Type': 'application/json', apikey: HQ_KEY }
+  if (token) headers.Authorization = 'Bearer ' + token
+  const r = await fetch(HQ_URL + path, { method: 'POST', headers, body: JSON.stringify(body || {}) })
+  let data = null
+  try { data = await r.json() } catch(e){}
+  return { ok: r.ok, status: r.status, data }
+}
+function pickAuthError(data){
+  if (!data) return ''
+  return data.msg || data.error_description || data.error || data.message || ''
+}
+
+async function signIn(email, password){
+  const r = await hqAuth('/auth/v1/token?grant_type=password', { email, password })
+  if (r.ok && r.data && r.data.access_token) return r.data
+  throw new Error(pickAuthError(r.data) || '账号或密码错误')
+}
+async function signUpBind(email, password, uid, username){
+  const r = await hqAuth('/auth/v1/signup', { email, password, data: { uid: uid || '', username: username || '' } })
+  if (!r.ok) {
+    const msg = pickAuthError(r.data)
+    if (/already registered|already been registered/i.test(msg)) throw new Error('账号或密码错误')
+    throw new Error(msg || '绑定后端账号失败')
+  }
+  const d = r.data || {}
+  if (d.access_token) return d
+  if (d.session && d.session.access_token) return d.session
+  throw new Error('该账号还未绑定后端登录，请先到恒擎云官网登录一次完成绑定')
+}
+
+async function hqApiGet(path, token){
+  const r = await fetch(HQ_URL + path, {
+    headers: { apikey: HQ_KEY, Authorization: 'Bearer ' + token }
+  })
+  if (!r.ok) return null
+  try { return await r.json() } catch(e){ return null }
+}
+async function resolveProfile(){
+  const user = (session && session.user) || {}
+  const email = user.email || ''
+  let rows = null
+  if (user.id){
+    rows = await hqApiGet('/rest/v1/profiles?select=uid,username,email,level,coin,balance,auth_id&auth_id=eq.' + encodeURIComponent(user.id) + '&limit=1', session.access_token)
+  }
+  if ((!rows || !rows.length) && email){
+    rows = await hqApiGet('/rest/v1/profiles?select=uid,username,email,level,coin,balance,auth_id&email=eq.' + encodeURIComponent(email) + '&limit=1', session.access_token)
+  }
+  const metaUid = user.user_metadata && user.user_metadata.uid
+  if ((!rows || !rows.length) && metaUid){
+    rows = await hqApiGet('/rest/v1/profiles?select=uid,username,email,level,coin,balance,auth_id&uid=eq.' + encodeURIComponent(metaUid) + '&limit=1', session.access_token)
+  }
+  if (rows && rows.length){
+    const p = rows[0]
+    profile = { uid: String(p.uid || metaUid || email), name: p.username || email || '恒擎云用户', email: p.email || email, level: p.level || '' }
+  } else {
+    profile = { uid: String(metaUid || email || user.id || ''), name: email || '恒擎云用户', email: email, level: '' }
+  }
+  return profile
+}
+
+async function yzRpc(name, payload){
+  const r = await fetch(YZ_URL + '/rest/v1/rpc/' + name, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: YZ_KEY,
+      Authorization: 'Bearer ' + YZ_KEY
+    },
+    body: JSON.stringify(payload || {})
+  })
+  let data = null
+  try { data = await r.json() } catch(e){}
+  if (!r.ok) {
+    const msg = (data && (data.message || data.error || data.hint)) || ('服务异常(' + r.status + ')')
+    throw new Error(msg)
+  }
+  return data
+}
+
+function renderLoggedOut(){
+  $('loginCard').classList.remove('hidden')
+  $('userCard').classList.add('hidden')
+  $('pairCard').classList.add('hidden')
+  $('pointsCard').classList.add('hidden')
+  $('lockCard').classList.remove('hidden')
+}
+function renderLoggedIn(){
+  $('loginCard').classList.add('hidden')
+  $('userCard').classList.remove('hidden')
+  $('pairCard').classList.remove('hidden')
+  $('pointsCard').classList.remove('hidden')
+  $('lockCard').classList.add('hidden')
+  $('userAvatar').textContent = (profile && profile.name ? profile.name.charAt(0) : '恒')
+  $('userName').textContent = (profile && profile.name) || '恒擎云用户'
+  $('userSub').textContent = 'UID ' + ((profile && profile.uid) || '-') + (profile && profile.level ? ' · ' + profile.level : '')
+}
+
+function showPairFromUrl(){
+  const params = new URLSearchParams(location.search)
+  const code = (params.get('watch_pair') || params.get('pair') || '').trim().toUpperCase()
+  if (code && /^[A-Z0-9]{6}$/.test(code)){
+    pairCodeFromUrl = code
+    $('pairInput').value = code
+    $('pairDisplay').textContent = code
+  } else {
+    $('pairDisplay').textContent = '------'
+  }
+}
+
+async function doLogin(){
+  const raw = $('accInput').value.trim()
+  const pwd = $('pwdInput').value
+  if (!raw || !pwd){ setMsg('loginMsg', '请输入账号和密码', 'err'); return }
+  $('loginBtn').disabled = true
+  $('loginBtn').textContent = '登录中…'
+  setMsg('loginMsg', '')
+  try{
+    let email = raw, acc = null
+    if (raw.indexOf('@') === -1){
+      acc = await findAccount(raw)
+      if (!acc) throw new Error('账号不存在')
+      if (!acc.email) throw new Error('该账号未绑定邮箱，请改用邮箱登录')
+      if (acc.hash){
+        const h = await sha256(pwd)
+        if (h !== acc.hash) throw new Error('账号或密码错误')
+      }
+      email = acc.email
+    } else {
+      try { acc = await findAccount(raw) } catch(e){ acc = null }
+    }
+
+    let data = null
+    try{
+      data = await signIn(email, pwd)
+    }catch(e){
+      data = await signUpBind(email, pwd, acc ? acc.uid : '', acc ? acc.name : '')
+    }
+
+    session = data
+    try{ localStorage.setItem('yz_helper_session', JSON.stringify(session)) }catch(e){}
+    await resolveProfile()
+    renderLoggedIn()
+    setMsg('loginMsg', '')
+    await loadPoints()
+    if (pairCodeFromUrl){
+      setMsg('pairMsg', '已识别手表配对码 ' + pairCodeFromUrl + '，请点击「确认授权手表登录」', 'info')
+    }
+  }catch(e){
+    setMsg('loginMsg', (e && e.message) || '登录失败', 'err')
+  }
+  $('loginBtn').disabled = false
+  $('loginBtn').textContent = '登录'
+}
+
+function doLogout(){
+  session = null
+  profile = null
+  pointsValue = null
+  try{ localStorage.removeItem('yz_helper_session') }catch(e){}
+  $('pwdInput').value = ''
+  setMsg('loginMsg', '')
+  setMsg('pairMsg', '')
+  setMsg('redeemMsg', '')
+  renderLoggedOut()
+}
+
+async function approvePair(){
+  if (!session || !session.access_token) return
+  const code = $('pairInput').value.trim().toUpperCase()
+  if (!/^[A-Z0-9]{6}$/.test(code)){ setMsg('pairMsg', '请输入 6 位配对码', 'err'); return }
+  $('pairBtn').disabled = true
+  $('pairBtn').textContent = '授权中…'
+  setMsg('pairMsg', '正在授权…', 'info')
+  try{
+    const r = await fetch(HQ_URL + '/rest/v1/rpc/approve_watch_pair', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: HQ_KEY,
+        Authorization: 'Bearer ' + session.access_token
+      },
+      body: JSON.stringify({ p_code: code })
+    })
+    let data = null
+    try{ data = await r.json() }catch(e){}
+    if (!r.ok){
+      throw new Error((data && (data.message || data.error || data.hint)) || ('授权失败(' + r.status + ')'))
+    }
+    $('pairDisplay').textContent = code
+    setMsg('pairMsg', '授权成功，请回到手表查看', 'ok')
+  }catch(e){
+    setMsg('pairMsg', (e && e.message) || '授权失败', 'err')
+  }
+  $('pairBtn').disabled = false
+  $('pairBtn').textContent = '确认授权手表登录'
+}
+
+async function loadPoints(){
+  if (!profile || !profile.uid) return
+  try{
+    const rows = await yzRpc('get_watch_account', { p_account_id: profile.uid })
+    const row = Array.isArray(rows) ? rows[0] : null
+    if (row && row.points !== undefined && row.points !== null){
+      pointsValue = Number(row.points) || 0
+      $('pointsNum').textContent = String(pointsValue)
+    }
+  }catch(e){
+    $('pointsNum').textContent = '--'
+  }
+}
+
+async function doRedeem(){
+  if (!profile || !profile.uid){
+    setMsg('redeemMsg', '请先登录恒擎云账号', 'err')
+    return
+  }
+  const code = $('codeInput').value.trim()
+  if (!code){ setMsg('redeemMsg', '请输入激活码', 'err'); return }
+  $('redeemBtn').disabled = true
+  $('redeemBtn').textContent = '兑换中…'
+  setMsg('redeemMsg', '正在验证激活码…', 'info')
+  try{
+    const rows = await yzRpc('redeem_activation_code_account', { p_code: code, p_account_id: profile.uid })
+    let row = rows
+    if (Array.isArray(row)) row = row.length ? row[0] : null
+    if (row && row.success){
+      const pts = Number(row.points) || 0
+      if (row.total !== undefined && row.total !== null){
+        pointsValue = Number(row.total) || 0
+      } else {
+        pointsValue = (pointsValue || 0) + pts
+      }
+      $('pointsNum').textContent = String(pointsValue)
+      $('codeInput').value = ''
+      setMsg('redeemMsg', '兑换成功，+' + pts + ' 积分', 'ok')
+    } else {
+      if (row && row.total !== undefined && row.total !== null){
+        pointsValue = Number(row.total) || 0
+        $('pointsNum').textContent = String(pointsValue)
+      }
+      setMsg('redeemMsg', (row && row.message) || '激活码无效', 'err')
+    }
+  }catch(e){
+    setMsg('redeemMsg', (e && e.message) || '兑换失败，请重试', 'err')
+  }
+  $('redeemBtn').disabled = false
+  $('redeemBtn').textContent = '立即兑换'
+}
+
+async function restore(){
+  showPairFromUrl()
+  let saved = null
+  try{ saved = JSON.parse(localStorage.getItem('yz_helper_session') || 'null') }catch(e){}
+  if (saved && saved.access_token){
+    try{
+      const r = await fetch(HQ_URL + '/auth/v1/user', {
+        headers: { apikey: HQ_KEY, Authorization: 'Bearer ' + saved.access_token }
+      })
+      if (r.ok){
+        session = saved
+        const u = await r.json()
+        session.user = u
+        await resolveProfile()
+        renderLoggedIn()
+        await loadPoints()
+        return
+      }
+    }catch(e){}
+    try{ localStorage.removeItem('yz_helper_session') }catch(e){}
+  }
+  renderLoggedOut()
+}
+
+restore()
+</script>
+</body>
+</html>
