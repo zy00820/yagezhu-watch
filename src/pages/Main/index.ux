@@ -6,7 +6,7 @@
         <div class="brand-ico"><text class="brand-ico-t">注</text></div>
         <div class="brand-txt">
           <text class="login-title">压个注</text>
-          <text class="login-sub">iQOO Watch GT · 恒擎云账号</text>
+          <text class="login-sub">iQOO Watch GT · 登录可选，游客也能玩</text>
         </div>
       </div>
 
@@ -32,6 +32,8 @@
         <input class="primary-btn" type="button" value="{{pwdBusy ? '登录中…' : '登录'}}" onclick="passwordLogin" />
         <text class="login-tip">使用恒擎云账号登录后同步积分</text>
       </div>
+
+      <input class="guest-btn" type="button" value="暂不登录，游客体验" onclick="continueGuest" />
     </div>
 
     <!-- ============ 主界面 ============ -->
@@ -141,10 +143,12 @@
         <div class="about-box">
           <text class="about-text">开发者：xbo</text>
           <text class="about-text">开发团队：雷神团队</text>
-          <text class="about-text">恒擎云账号：{{profile.name || '-'}} · {{uid || '-'}}</text>
+          <text class="about-text" if="{{isGuest}}">当前账号：游客模式（仅本地记录）</text>
+          <text class="about-text" if="{{!isGuest}}">恒擎云账号：{{profile.name || '-'}} · {{uid || '-'}}</text>
         </div>
 
-        <input type="button" class="logout-btn" value="退出登录" onclick="logout" />
+        <input if="{{isGuest}}" type="button" class="login-btn" value="登录恒擎云账号" onclick="openLogin" />
+        <input if="{{!isGuest}}" type="button" class="logout-btn" value="退出登录" onclick="logout" />
       </div>
 
       <!-- 底部导航 -->
@@ -318,6 +322,16 @@
     font-size: 11px;
     color: #64748b;
     margin-top: 10px;
+  }
+
+  .guest-btn {
+    width: 260px;
+    background-color: #1a1a1a;
+    color: #94a3b8;
+    font-size: 13px;
+    border-radius: 10px;
+    padding: 9px 0;
+    margin-top: 6px;
   }
 
   /* ===== 主界面 ===== */
@@ -699,6 +713,19 @@
     margin-top: 8px;
   }
 
+  .login-btn {
+    width: 342px;
+    height: 32px;
+    border-radius: 16px;
+    background-color: #ff4444;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: bold;
+    border-width: 0;
+    border-color: #ff4444;
+    margin-top: 8px;
+  }
+
   /* 底部导航 */
   .tabbar {
     width: 100%;
@@ -756,7 +783,9 @@
 
   export default {
     data: {
-      screen: 'login',
+      screen: 'home',
+      isGuest: true,
+      guestId: '',
       loginTab: 'qr',
       pair: '',
       pairCode: '',
@@ -796,9 +825,24 @@
       this.stopPoll()
     },
 
+    initGuestId() {
+      let gid = readKV('yz_guest_id')
+      if (!gid || typeof gid !== 'string') {
+        gid = 'guest_' + Date.now().toString(36) + Math.floor(1000 + Math.random() * 9000)
+        writeKV('yz_guest_id', gid)
+      }
+      this.guestId = String(gid)
+    },
+
+    currentId() {
+      return this.isGuest ? this.guestId : this.uid
+    },
+
     async init() {
+      this.initGuestId()
       const saved = readKV(SESSION_KEY)
       if (saved && saved.uid) {
+        this.isGuest = false
         this.pair = saved.pair || ''
         this.uid = String(saved.uid)
         this.profile = saved.profile || { uid: saved.uid, name: '', level: '' }
@@ -821,8 +865,36 @@
         }
         return
       }
+      // 未登录：直接以游客模式进入
+      await this.enterGuest()
+    },
+
+    async enterGuest() {
+      this.stopPoll()
+      if (!this.guestId) this.initGuestId()
+      this.isGuest = true
+      this.pair = ''
+      this.pairCode = ''
+      this.qrUrl = ''
+      this.uid = ''
+      this.profile = { uid: '', name: '', level: '' }
+      this.screen = 'home'
+      this.active = 0
+      await this.afterLogin()
+    },
+
+    openLogin() {
+      this.pwdErr = ''
+      this.loginTab = 'qr'
       this.screen = 'login'
       this.createPair()
+    },
+
+    continueGuest() {
+      this.stopPoll()
+      this.pwdErr = ''
+      this.screen = 'home'
+      this.active = 0
     },
 
     switchQr() {
@@ -943,6 +1015,7 @@
     },
 
     async enterApp() {
+      this.isGuest = false
       writeKV(
         SESSION_KEY,
         JSON.stringify({
@@ -960,18 +1033,19 @@
     async afterLogin() {
       await this.loadAccountPoints()
       this.initNickname()
-      submitScore(this.uid, this.nickname, this.score)
+      submitScore(this.currentId(), this.nickname, this.score)
     },
 
     getCachedScore() {
-      const v = readKV('yz_score_' + this.uid)
+      const v = readKV('yz_score_' + this.currentId())
       const n = Number(v)
       return isNaN(n) || v === null || v === undefined || v === '' ? DEFAULT_SCORE : n
     },
 
     async loadAccountPoints() {
-      if (!this.uid) {
-        this.score = DEFAULT_SCORE
+      if (this.isGuest || !this.uid) {
+        // 游客模式：只读取本地积分，不请求账号服务
+        this.score = this.getCachedScore()
         return
       }
       try {
@@ -987,11 +1061,17 @@
     },
 
     initNickname() {
-      let saved = readKV('yz_nickname')
+      const nickKey = 'yz_nickname_' + this.currentId()
+      let saved = readKV(nickKey)
+      if (!saved && !this.isGuest) saved = readKV('yz_nickname')
       if (!saved) {
         const name = this.profile && this.profile.name ? String(this.profile.name) : ''
-        saved = name ? name.slice(0, 10) : '玩家' + (1000 + Math.floor(Math.random() * 9000))
-        writeKV('yz_nickname', saved)
+        if (name) {
+          saved = name.slice(0, 10)
+        } else {
+          saved = (this.isGuest ? '游客' : '玩家') + (1000 + Math.floor(Math.random() * 9000))
+        }
+        writeKV(nickKey, saved)
       }
       this.nickname = String(saved)
     },
@@ -1019,10 +1099,10 @@
       }
       const finalName = name.slice(0, 10)
       this.nickname = finalName
-      writeKV('yz_nickname', finalName)
+      writeKV('yz_nickname_' + this.currentId(), finalName)
       this.redeemMsg = '昵称已保存'
       this.redeemMsgType = 'success'
-      submitScore(this.uid, finalName, this.score)
+      submitScore(this.currentId(), finalName, this.score)
     },
 
     onCodeChange(e) {
@@ -1038,8 +1118,8 @@
         this.redeemMsgType = 'error'
         return
       }
-      if (!this.uid) {
-        this.redeemMsg = '请先登录恒擎云账号'
+      if (this.isGuest || !this.uid) {
+        this.redeemMsg = '游客模式无法兑换，请先登录恒擎云账号'
         this.redeemMsgType = 'error'
         return
       }
@@ -1118,14 +1198,14 @@
         betType: this.selectedBet
       }
 
-      writeKV('yz_score_' + this.uid, this.score)
-      if (this.uid) {
+      writeKV('yz_score_' + this.currentId(), this.score)
+      if (!this.isGuest && this.uid) {
         callRpcP('update_watch_account_points', {
           p_account_id: this.uid,
           p_points: this.score
         }).catch(() => null)
-        submitScore(this.uid, this.nickname, this.score)
       }
+      submitScore(this.currentId(), this.nickname, this.score)
     },
 
     nextRound() {
@@ -1153,24 +1233,20 @@
       this.rankLoading = false
     },
 
-    logout() {
+    async logout() {
       this.stopPoll()
       writeKV(SESSION_KEY, '')
-      this.pair = ''
-      this.pairCode = ''
-      this.qrUrl = ''
-      this.uid = ''
-      this.profile = { uid: '', name: '', level: '' }
-      this.score = DEFAULT_SCORE
       this.selectedBet = ''
       this.selectedBetName = ''
       this.gameResult = null
       this.canBet = false
       this.winCount = 0
       this.loseCount = 0
-      this.screen = 'login'
-      this.loginTab = 'qr'
-      this.createPair()
+      this.redeemMsg = ''
+      this.redeemMsgType = ''
+      this.codeInput = ''
+      // 退出后回到游客模式
+      await this.enterGuest()
     }
   }
 </script>
