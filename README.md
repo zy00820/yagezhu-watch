@@ -2,8 +2,8 @@
 
 面向 **iQOO Watch GT（390×450 方屏 / watch-square）** 的 BlueOS 手表小游戏应用，包名 `com.yage.yagezhu`。
 
-- 初始 500 积分，每注 10 积分，赔率 1.98 倍
-- 支持大、小、单、双四种下注玩法
+- 初始 500 积分，每局消耗 10 积分，答对奖励 20 积分
+- 脑力挑战玩法：心算（加 / 减 / 乘）与数列规律题，胜负由计算结果决定
 - 登录可选：未登录直接以**游客模式**进入，本地保存进度
 - 支持恒擎云账号扫码 / 账号密码登录，登录态本地持久化
 - 在线排行榜、昵称设置、激活码兑换积分
@@ -11,17 +11,17 @@
 
 ## 当前版本
 
-- 版本：`2.0.1`（versionCode `10`）
-- Release 安装包：[`dist/com.yage.yagezhu.release.2.0.1.rpk`](dist/com.yage.yagezhu.release.2.0.1.rpk)
+- 版本：`2.1.0`（versionCode `11`）
+- Release 安装包：[`dist/com.yage.yagezhu.release.2.1.0.rpk`](dist/com.yage.yagezhu.release.2.1.0.rpk)
 - gh-proxy 下载：
-  `https://gh-proxy.com/https://raw.githubusercontent.com/zy00820/yagezhu-watch/main/dist/com.yage.yagezhu.release.2.0.1.rpk`
+  `https://gh-proxy.com/https://raw.githubusercontent.com/zy00820/yagezhu-watch/main/dist/com.yage.yagezhu.release.2.1.0.rpk`
 - 辅助激活页：`https://zy00820.github.io/yagezhu-watch/`
 
 ## 功能说明
 
 ### 手表端
 
-- **首页**：显示当前积分、大小单双下注区、开奖结果与胜负统计。
+- **首页**：显示当前积分、脑力挑战题目与四个选项、答题结果与正确率。
 - **排行榜**：展示在线最高积分 TOP 8。
 - **设置**：
   - 查看 / 刷新当前积分
@@ -34,7 +34,7 @@
   - 账号登录：直接输入恒擎云账号与密码
   - 登录页可点「暂不登录，游客体验」返回游客模式
 - **账号持久化**：登录成功后本地保存会话，重启应用自动恢复登录态并后台静默刷新资料；退出登录后回到游客模式。
-- **游客模式**：使用本地固定游客 ID，积分与昵称本地保存，重启不丢失；不可兑换激活码，可正常下注与查看排行榜。
+- **游客模式**：使用本地固定游客 ID，积分与昵称本地保存，重启不丢失；不可兑换激活码，可正常答题与查看排行榜。
 
 ### 网页辅助激活页（`docs/index.html`）
 
@@ -85,7 +85,7 @@ yagezhu-watch/
 | --- | --- |
 | `redeem_activation_code_account` | 激活码兑换并累加到账号积分 |
 | `get_watch_account` | 查询账号积分 |
-| `update_watch_account_points` | 更新账号积分（下注结算） |
+| `update_watch_account_points` | 更新账号积分（答题结算） |
 | `submit_score` | 提交排行榜成绩 |
 | `get_leaderboard` | 获取排行榜 |
 | `admin_generate_codes` | 恒擎云超管批量生成指定类型激活码 |
@@ -110,8 +110,8 @@ npx hap release
 
 - `hap release` 会自动读取 `sign/private.pem` 与 `sign/certificate.pem` 进行签名（该目录已加入 `.gitignore`）。
 - 产物输出到 `dist/`：
-  - `com.yage.yagezhu.debug.2.0.1.rpk`
-  - `com.yage.yagezhu.release.2.0.1.rpk`
+  - `com.yage.yagezhu.debug.2.1.0.rpk`
+  - `com.yage.yagezhu.release.2.1.0.rpk`
 
 ## 网页部署
 

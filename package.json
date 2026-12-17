@@ -1,6 +1,6 @@
 {
   "name": "yagezhu-watch",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "压个注 - iQOO Watch GT 手表应用",
   "main": "src/app.ux",
   "scripts": {

@@ -41,56 +41,58 @@
       <!-- 首页 -->
       <div class="panel home-panel" if="{{active === 0}}">
         <div class="score-box">
-          <text class="score-label">积分 · {{profile.name || nickname || '玩家'}}</text>
+          <text class="score-label">积分 · {{nickname || '玩家'}}</text>
           <text class="score-value">{{score}}</text>
         </div>
 
         <div class="game-area">
-          <div class="bet-info" if="{{!gameResult}}">
-            <text class="bet-tip">{{selectedBet ? '已选: ' + selectedBetName : '请选择下注'}}</text>
-          </div>
-          <div class="result-area" if="{{gameResult}}">
-            <text class="{{gameResult.win ? 'result-win' : 'result-lose'}}">{{gameResult.win ? '中了!' : '没中'}}</text>
-            <text class="result-detail">开奖号码: {{gameResult.number}}</text>
-            <text class="result-score" if="{{gameResult.win}}">+{{gameResult.prize}}分</text>
+          <div class="intro-box" if="{{!quiz}}">
+            <text class="intro-title">脑力挑战</text>
+            <text class="intro-text">每局消耗 10 分，答对得 20 分</text>
+            <text class="intro-text">胜负由你的计算决定，不靠运气</text>
           </div>
 
-          <div class="bet-options" if="{{!gameResult}}">
-            <div class="bet-row">
-              <div class="{{selectedBet === 'big' ? 'bet-btn-on' : 'bet-btn'}}" onclick="selectBet('big')">
-                <text class="{{selectedBet === 'big' ? 'bet-btn-t-on' : 'bet-btn-t'}}">大</text>
-              </div>
-              <div class="{{selectedBet === 'small' ? 'bet-btn-on' : 'bet-btn'}}" onclick="selectBet('small')">
-                <text class="{{selectedBet === 'small' ? 'bet-btn-t-on' : 'bet-btn-t'}}">小</text>
-              </div>
+          <div class="quiz-box" if="{{quiz && !gameResult}}">
+            <text class="quiz-kicker">{{quiz.kind}}</text>
+            <text class="quiz-text">{{quiz.text}}</text>
+          </div>
+
+          <div class="result-area" if="{{gameResult}}">
+            <text class="{{gameResult.correct ? 'result-win' : 'result-lose'}}">{{gameResult.correct ? '答对了' : '答错了'}}</text>
+            <text class="result-detail">正确答案：{{gameResult.answer}}</text>
+            <text class="result-score" if="{{gameResult.correct}}">+{{gameResult.prize}} 分</text>
+            <text class="result-score-lose" if="{{!gameResult.correct}}">-{{gameResult.cost}} 分</text>
+          </div>
+
+          <div class="opt-grid" if="{{quiz && !gameResult}}">
+            <div class="opt-row">
+              <div class="opt-btn" onclick="choose(0)"><text class="opt-t">{{opt0}}</text></div>
+              <div class="opt-btn" onclick="choose(1)"><text class="opt-t">{{opt1}}</text></div>
             </div>
-            <div class="bet-row">
-              <div class="{{selectedBet === 'odd' ? 'bet-btn-on' : 'bet-btn'}}" onclick="selectBet('odd')">
-                <text class="{{selectedBet === 'odd' ? 'bet-btn-t-on' : 'bet-btn-t'}}">单</text>
-              </div>
-              <div class="{{selectedBet === 'even' ? 'bet-btn-on' : 'bet-btn'}}" onclick="selectBet('even')">
-                <text class="{{selectedBet === 'even' ? 'bet-btn-t-on' : 'bet-btn-t'}}">双</text>
-              </div>
+            <div class="opt-row">
+              <div class="opt-btn" onclick="choose(2)"><text class="opt-t">{{opt2}}</text></div>
+              <div class="opt-btn" onclick="choose(3)"><text class="opt-t">{{opt3}}</text></div>
             </div>
           </div>
-          <text class="odds-text" if="{{!gameResult}}">赔率 1.98倍</text>
         </div>
 
         <input
-          if="{{!gameResult}}"
+          if="{{!quiz}}"
           type="button"
-          class="{{canBet ? 'bet-button' : 'bet-button-disabled'}}"
-          value="{{canBet ? '下注 10分' : (score < 10 ? '积分不足' : '请先选择')}}"
-          onclick="placeBet"
+          class="{{score >= 10 ? 'bet-button' : 'bet-button-disabled'}}"
+          value="{{score >= 10 ? '开始挑战 -10分' : '积分不足'}}"
+          onclick="startQuiz"
         />
+        <text class="quiz-hint" if="{{quiz && !gameResult}}">选择下面一个答案</text>
         <input
           if="{{gameResult}}"
           type="button"
-          class="bet-button"
-          value="再来一局"
-          onclick="nextRound"
+          class="{{score >= 10 ? 'bet-button' : 'bet-button-disabled'}}"
+          value="{{score >= 10 ? '再来一题 -10分' : '积分不足'}}"
+          onclick="startQuiz"
         />
-        <text class="stats-text">胜 {{winCount}} / 负 {{loseCount}} / 净 {{winCount - loseCount}}</text>
+        <text class="quiz-msg" if="{{quizMsg}}">{{quizMsg}}</text>
+        <text class="stats-text">答对 {{winCount}} · 答错 {{loseCount}} · 正确率 {{accuracy}}%</text>
       </div>
 
       <!-- 排行榜 -->
@@ -367,15 +369,81 @@
 
   .game-area {
     width: 100%;
-    height: 178px;
+    height: 196px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
   }
 
-  .bet-tip {
-    font-size: 18px;
-    color: #cccccc;
+  .intro-box {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .intro-title {
+    font-size: 26px;
+    font-weight: bold;
+    color: #ffcc00;
+    letter-spacing: 2px;
+  }
+
+  .intro-text {
+    font-size: 13px;
+    color: #888888;
+    margin-top: 6px;
+    text-align: center;
+  }
+
+  .quiz-box {
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .quiz-kicker {
+    font-size: 11px;
+    color: #6b8299;
+    letter-spacing: 2px;
+  }
+
+  .quiz-text {
+    font-size: 28px;
+    color: #ffcc00;
+    font-weight: bold;
+    margin-top: 8px;
+  }
+
+  .opt-grid {
+    flex-direction: column;
+    align-items: center;
+    margin-top: 12px;
+  }
+
+  .opt-row {
+    flex-direction: row;
+    margin-bottom: 8px;
+  }
+
+  .opt-btn {
+    width: 146px;
+    height: 50px;
+    margin-left: 5px;
+    margin-right: 5px;
+    border-radius: 10px;
+    background-color: #1a1a1a;
+    border-width: 2px;
+    border-color: #2a2a2a;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .opt-t {
+    font-size: 24px;
+    font-weight: bold;
+    color: #ffffff;
   }
 
   .result-area {
@@ -407,57 +475,20 @@
     margin-top: 4px;
   }
 
-  .bet-options {
-    flex-direction: column;
-    align-items: center;
-    margin-top: 8px;
-  }
-
-  .bet-row {
-    flex-direction: row;
-    margin-bottom: 8px;
-  }
-
-  .bet-btn {
-    width: 68px;
-    height: 46px;
-    margin: 0 8px;
-    border-radius: 10px;
-    background-color: #1a1a1a;
-    align-items: center;
-    justify-content: center;
-    border-width: 2px;
-    border-color: #1a1a1a;
-  }
-
-  .bet-btn-on {
-    width: 68px;
-    height: 46px;
-    margin: 0 8px;
-    border-radius: 10px;
-    background-color: #333333;
-    align-items: center;
-    justify-content: center;
-    border-width: 2px;
-    border-color: #ffcc00;
-  }
-
-  .bet-btn-t {
-    font-size: 22px;
-    font-weight: bold;
-    color: #ffffff;
-  }
-
-  .bet-btn-t-on {
-    font-size: 22px;
-    font-weight: bold;
-    color: #ffcc00;
-  }
-
-  .odds-text {
-    font-size: 14px;
-    color: #666666;
+  .result-score-lose {
+    font-size: 18px;
+    color: #ff6666;
     margin-top: 4px;
+  }
+
+  .quiz-hint {
+    font-size: 13px;
+    color: #666666;
+  }
+
+  .quiz-msg {
+    font-size: 12px;
+    color: #ff8888;
   }
 
   .bet-button {
@@ -755,10 +786,9 @@
   import { hqRpc, HELPER_URL, QR_API } from '../../common/hq'
   import { callRpcP, submitScore } from '../../common/api'
 
-  const BET_COST = 10
-  const WIN_MULTIPLIER = 1.98
+  const QUIZ_COST = 10
+  const QUIZ_PRIZE = 20
   const DEFAULT_SCORE = 500
-  const BET_NAMES = { big: '大', small: '小', odd: '单', even: '双' }
   const SESSION_KEY = 'yz_hq_session'
 
   function readKV(key) {
@@ -781,6 +811,67 @@
     } catch (e) {}
   }
 
+  function randInt(min, max) {
+    return min + Math.floor(Math.random() * (max - min + 1))
+  }
+
+  function buildOptions(answer) {
+    const set = [answer]
+    let guard = 0
+    while (set.length < 4 && guard < 80) {
+      guard++
+      const delta = randInt(1, 9) * (randInt(0, 1) === 1 ? 1 : -1)
+      const cand = answer + delta
+      if (cand > 0 && set.indexOf(cand) === -1) set.push(cand)
+    }
+    let extra = answer + 11
+    while (set.length < 4) {
+      if (set.indexOf(extra) === -1) set.push(extra)
+      extra += 7
+    }
+    for (let i = set.length - 1; i > 0; i--) {
+      const j = randInt(0, i)
+      const tmp = set[i]
+      set[i] = set[j]
+      set[j] = tmp
+    }
+    return set
+  }
+
+  // 题目全部由确定性运算得出，胜负取决于玩家是否算对
+  function makeQuiz() {
+    const type = randInt(0, 3)
+    let text = ''
+    let answer = 0
+    let kind = ''
+    if (type === 0) {
+      const a = randInt(12, 89)
+      const b = randInt(11, 79)
+      answer = a + b
+      text = a + ' + ' + b + ' = ?'
+      kind = '心算 · 加法'
+    } else if (type === 1) {
+      const a = randInt(43, 96)
+      const b = randInt(12, 39)
+      answer = a - b
+      text = a + ' − ' + b + ' = ?'
+      kind = '心算 · 减法'
+    } else if (type === 2) {
+      const a = randInt(3, 9)
+      const b = randInt(4, 12)
+      answer = a * b
+      text = a + ' × ' + b + ' = ?'
+      kind = '心算 · 乘法'
+    } else {
+      const start = randInt(2, 9)
+      const step = randInt(3, 9)
+      answer = start + step * 4
+      text = start + ', ' + (start + step) + ', ' + (start + step * 2) + ', ' + (start + step * 3) + ', ?'
+      kind = '规律 · 数列'
+    }
+    return { kind: kind, text: text, answer: answer, options: buildOptions(answer) }
+  }
+
   export default {
     data: {
       screen: 'home',
@@ -799,9 +890,13 @@
       profile: { uid: '', name: '', level: '' },
       score: DEFAULT_SCORE,
       active: 0,
-      selectedBet: '',
-      selectedBetName: '',
-      canBet: false,
+      quiz: null,
+      opt0: '',
+      opt1: '',
+      opt2: '',
+      opt3: '',
+      quizMsg: '',
+      accuracy: 0,
       gameResult: null,
       winCount: 0,
       loseCount: 0,
@@ -878,6 +973,7 @@
       this.qrUrl = ''
       this.uid = ''
       this.profile = { uid: '', name: '', level: '' }
+      this.resetQuiz()
       this.screen = 'home'
       this.active = 0
       await this.afterLogin()
@@ -1016,6 +1112,7 @@
 
     async enterApp() {
       this.isGuest = false
+      this.resetQuiz()
       writeKV(
         SESSION_KEY,
         JSON.stringify({
@@ -1160,44 +1257,49 @@
       this.redeemLoading = false
     },
 
-    selectBet(betType) {
-      if (this.gameResult) return
-      this.selectedBet = betType
-      this.selectedBetName = BET_NAMES[betType] || ''
-      this.canBet = this.score >= BET_COST && this.selectedBet !== ''
+    startQuiz() {
+      if (this.score < QUIZ_COST) {
+        this.quizMsg = '积分不足，至少需要 ' + QUIZ_COST + ' 分'
+        return
+      }
+      const q = makeQuiz()
+      this.quizMsg = ''
+      this.gameResult = null
+      this.score = this.score - QUIZ_COST
+      this.quiz = { kind: q.kind, text: q.text, answer: q.answer }
+      this.opt0 = q.options[0]
+      this.opt1 = q.options[1]
+      this.opt2 = q.options[2]
+      this.opt3 = q.options[3]
     },
 
-    async placeBet() {
-      if (!this.canBet) return
-      this.canBet = false
-
-      this.score -= BET_COST
-      const number = Math.floor(Math.random() * 10) + 1
-      const isBig = number > 5
-      const isOdd = number % 2 === 1
-
-      let win = false
+    choose(index) {
+      if (!this.quiz || this.gameResult) return
+      const key = 'opt' + index
+      const value = this[key]
+      if (value === '' || value === undefined || value === null) return
+      const correct = Number(value) === Number(this.quiz.answer)
       let prize = 0
-      if (this.selectedBet === 'big' && isBig) win = true
-      if (this.selectedBet === 'small' && !isBig) win = true
-      if (this.selectedBet === 'odd' && isOdd) win = true
-      if (this.selectedBet === 'even' && !isOdd) win = true
-
-      if (win) {
-        prize = Math.round(BET_COST * WIN_MULTIPLIER)
-        this.score += prize
-        this.winCount++
+      if (correct) {
+        prize = QUIZ_PRIZE
+        this.score = this.score + prize
+        this.winCount = this.winCount + 1
       } else {
-        this.loseCount++
+        this.loseCount = this.loseCount + 1
       }
-
+      const total = this.winCount + this.loseCount
+      this.accuracy = total > 0 ? Math.round((this.winCount * 100) / total) : 0
       this.gameResult = {
-        number: number,
-        win: win,
+        correct: correct,
+        answer: this.quiz.answer,
+        chosen: value,
         prize: prize,
-        betType: this.selectedBet
+        cost: QUIZ_COST
       }
+      this.saveScore()
+    },
 
+    saveScore() {
       writeKV('yz_score_' + this.currentId(), this.score)
       if (!this.isGuest && this.uid) {
         callRpcP('update_watch_account_points', {
@@ -1208,11 +1310,17 @@
       submitScore(this.currentId(), this.nickname, this.score)
     },
 
-    nextRound() {
+    resetQuiz() {
+      this.quiz = null
+      this.opt0 = ''
+      this.opt1 = ''
+      this.opt2 = ''
+      this.opt3 = ''
+      this.quizMsg = ''
       this.gameResult = null
-      this.selectedBet = ''
-      this.selectedBetName = ''
-      this.canBet = false
+      this.winCount = 0
+      this.loseCount = 0
+      this.accuracy = 0
     },
 
     async loadLeaderboard() {
@@ -1236,12 +1344,7 @@
     async logout() {
       this.stopPoll()
       writeKV(SESSION_KEY, '')
-      this.selectedBet = ''
-      this.selectedBetName = ''
-      this.gameResult = null
-      this.canBet = false
-      this.winCount = 0
-      this.loseCount = 0
+      this.resetQuiz()
       this.redeemMsg = ''
       this.redeemMsgType = ''
       this.codeInput = ''
