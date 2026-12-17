@@ -234,3 +234,98 @@ revoke all on function public.redeem_activation_code_account(text, text) from pu
 grant execute on function public.redeem_activation_code_account(text, text) to anon, authenticated;
 
 notify pgrst, 'reload schema';
+-- ============================================================
+-- 恒擎云超管生成激活码
+-- ============================================================
+
+-- 超级管理员 UID 白名单（与恒擎云 profiles.level = '超级管理员' 对应）
+create table if not exists public.yz_admin_uids (
+  uid        text primary key,
+  name       text,
+  created_at timestamptz not null default now()
+);
+alter table public.yz_admin_uids enable row level security;
+
+insert into public.yz_admin_uids (uid, name) values
+  ('100000000', '张岳'),
+  ('100000001', '徐文桐')
+on conflict (uid) do nothing;
+
+-- 激活码类型（体验码/标准码/进阶码/豪华码/至尊码/自定义码）
+alter table public.activation_codes
+  add column if not exists kind text not null default '积分';
+
+-- 生成激活码：仅白名单内的恒擎云超级管理员可调用
+create or replace function public.admin_generate_codes(
+  p_admin_uid text,
+  p_points integer,
+  p_count integer,
+  p_kind text default '积分'
+)
+returns table (out_code text, out_points integer, out_kind text)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  v_code text;
+  v_i integer := 0;
+  v_try integer;
+  v_kind text;
+begin
+  if not exists (
+    select 1 from public.yz_admin_uids a
+    where a.uid = btrim(coalesce(p_admin_uid, ''))
+  ) then
+    raise exception '无权限：仅恒擎云超级管理员可生成激活码';
+  end if;
+
+  if p_points is null or p_points <= 0 or p_points > 1000000 then
+    raise exception '积分数量无效';
+  end if;
+
+  if p_count is null or p_count < 1 or p_count > 100 then
+    raise exception '单次生成数量需在 1-100 之间';
+  end if;
+
+  v_kind := coalesce(nullif(btrim(coalesce(p_kind, '')), ''), '积分');
+
+  while v_i < p_count loop
+    v_try := 0;
+    loop
+      v_try := v_try + 1;
+      if v_try > 50 then
+        raise exception '生成失败，请重试';
+      end if;
+      v_code := 'YZ-'
+        || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1)
+        || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1)
+        || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1)
+        || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1)
+        || '-'
+        || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1)
+        || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1)
+        || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1)
+        || substr(v_alphabet, 1 + floor(random() * length(v_alphabet))::int, 1);
+      exit when not exists (
+        select 1 from public.activation_codes c where c.code = v_code
+      );
+    end loop;
+
+    insert into public.activation_codes (code, points, kind)
+    values (v_code, p_points, v_kind);
+
+    v_i := v_i + 1;
+    out_code := v_code;
+    out_points := p_points;
+    out_kind := v_kind;
+    return next;
+  end loop;
+end;
+$$;
+
+revoke all on function public.admin_generate_codes(text, integer, integer, text) from public;
+grant execute on function public.admin_generate_codes(text, integer, integer, text) to anon, authenticated;
+
+notify pgrst, 'reload schema';

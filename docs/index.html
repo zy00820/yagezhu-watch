@@ -46,6 +46,19 @@ input{
 }
 input:focus{border-color:rgba(115,184,255,.55);box-shadow:0 0 0 3px rgba(115,184,255,.12)}
 input::placeholder{color:var(--dim)}
+select{
+  width:100%;height:44px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(255,255,255,.06);color:var(--ink);font-size:14px;padding:0 13px;outline:none;
+  appearance:none;-webkit-appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 19px,calc(100% - 13px) 19px;
+  background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+}
+select:focus{border-color:rgba(115,184,255,.55);box-shadow:0 0 0 3px rgba(115,184,255,.12)}
+select option{background:#101827;color:var(--ink)}
+.code-list{margin-top:8px;max-height:240px;overflow:auto;background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.code-item{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--mint);letter-spacing:1px;line-height:1.9;word-break:break-all}
+.code-item span{color:var(--dim);font-family:inherit;letter-spacing:0;margin-left:8px;font-size:11px}
 button{
   width:100%;height:44px;border-radius:12px;border:0;cursor:pointer;
   font-size:14px;font-weight:600;color:#fff;margin-top:12px;
@@ -144,6 +157,36 @@ button:disabled{opacity:.55;cursor:not-allowed}
     <div class="msg" id="redeemMsg"></div>
   </div>
 
+  <!-- 超管生成激活码 -->
+  <div class="card hidden" id="adminCard">
+    <h2><span class="dot" style="background:var(--gold);box-shadow:0 0 10px var(--gold)"></span>激活码生成<span class="tag">超管</span></h2>
+    <p class="desc">仅恒擎云超级管理员可见。选择类型和数量即可批量生成，激活码可立即在网页或手表端兑换。</p>
+    <label>激活码类型</label>
+    <select id="typeSelect" onchange="onTypeChange()">
+      <option value="trial">体验码 · 100 积分</option>
+      <option value="standard">标准码 · 500 积分</option>
+      <option value="advanced">进阶码 · 1000 积分</option>
+      <option value="deluxe">豪华码 · 5000 积分</option>
+      <option value="supreme">至尊码 · 10000 积分</option>
+      <option value="custom">自定义积分</option>
+    </select>
+    <div id="customPointsWrap" class="hidden">
+      <label>自定义积分（1-1000000）</label>
+      <input id="customPoints" type="number" min="1" max="1000000" placeholder="请输入积分数量">
+    </div>
+    <label>生成数量（1-100）</label>
+    <input id="countInput" type="number" min="1" max="100" value="1" placeholder="1-100">
+    <button id="genBtn" class="green" onclick="adminGenerate()">生成激活码</button>
+    <div class="msg" id="genMsg"></div>
+    <div id="genResultWrap" class="hidden">
+      <div class="row" style="margin-top:6px">
+        <div class="grow" style="font-size:11px;color:var(--muted)" id="genSummary"></div>
+        <button class="small ghost" onclick="copyGenerated()">复制全部</button>
+      </div>
+      <div class="code-list" id="genList"></div>
+    </div>
+  </div>
+
   <!-- 未登录提示 -->
   <div class="card hidden" id="lockCard">
     <h2><span class="dot"></span>需要登录</h2>
@@ -183,6 +226,16 @@ let session = null
 let profile = null
 let pointsValue = null
 let pairCodeFromUrl = ''
+let generatedCodes = []
+
+const CODE_TYPES = {
+  trial: { kind: '体验码', points: 100 },
+  standard: { kind: '标准码', points: 500 },
+  advanced: { kind: '进阶码', points: 1000 },
+  deluxe: { kind: '豪华码', points: 5000 },
+  supreme: { kind: '至尊码', points: 10000 },
+  custom: { kind: '自定义码', points: 0 }
+}
 
 function $(id){ return document.getElementById(id) }
 function setMsg(id, text, type){
@@ -317,6 +370,7 @@ function renderLoggedOut(){
   $('userCard').classList.add('hidden')
   $('pairCard').classList.add('hidden')
   $('pointsCard').classList.add('hidden')
+  $('adminCard').classList.add('hidden')
   $('lockCard').classList.remove('hidden')
 }
 function renderLoggedIn(){
@@ -325,6 +379,11 @@ function renderLoggedIn(){
   $('pairCard').classList.remove('hidden')
   $('pointsCard').classList.remove('hidden')
   $('lockCard').classList.add('hidden')
+  if (profile && profile.level === '超级管理员'){
+    $('adminCard').classList.remove('hidden')
+  } else {
+    $('adminCard').classList.add('hidden')
+  }
   $('userAvatar').textContent = (profile && profile.name ? profile.name.charAt(0) : '恒')
   $('userName').textContent = (profile && profile.name) || '恒擎云用户'
   $('userSub').textContent = 'UID ' + ((profile && profile.uid) || '-') + (profile && profile.level ? ' · ' + profile.level : '')
@@ -402,12 +461,102 @@ function doLogout(){
   session = null
   profile = null
   pointsValue = null
+  generatedCodes = []
   try{ localStorage.removeItem('yz_helper_session') }catch(e){}
   $('pwdInput').value = ''
+  $('genResultWrap').classList.add('hidden')
+  $('genList').innerHTML = ''
   setMsg('loginMsg', '')
   setMsg('pairMsg', '')
   setMsg('redeemMsg', '')
+  setMsg('genMsg', '')
   renderLoggedOut()
+}
+
+function onTypeChange(){
+  const type = $('typeSelect').value
+  if (type === 'custom'){
+    $('customPointsWrap').classList.remove('hidden')
+  } else {
+    $('customPointsWrap').classList.add('hidden')
+  }
+}
+
+async function adminGenerate(){
+  if (!profile || !profile.uid){
+    setMsg('genMsg', '请先登录恒擎云账号', 'err')
+    return
+  }
+  if (profile.level !== '超级管理员'){
+    setMsg('genMsg', '无权限：仅恒擎云超级管理员可生成激活码', 'err')
+    return
+  }
+  const typeKey = $('typeSelect').value
+  const t = CODE_TYPES[typeKey] || CODE_TYPES.trial
+  let points = t.points
+  if (typeKey === 'custom'){
+    points = parseInt($('customPoints').value, 10)
+    if (!points || points < 1 || points > 1000000){
+      setMsg('genMsg', '自定义积分需在 1-1000000 之间', 'err')
+      return
+    }
+  }
+  const count = parseInt($('countInput').value, 10)
+  if (!count || count < 1 || count > 100){
+    setMsg('genMsg', '生成数量需在 1-100 之间', 'err')
+    return
+  }
+  $('genBtn').disabled = true
+  $('genBtn').textContent = '生成中…'
+  setMsg('genMsg', '正在生成激活码…', 'info')
+  try{
+    const rows = await yzRpc('admin_generate_codes', {
+      p_admin_uid: profile.uid,
+      p_points: points,
+      p_count: count,
+      p_kind: t.kind
+    })
+    const list = Array.isArray(rows) ? rows : []
+    if (!list.length) throw new Error('生成失败，请重试')
+    generatedCodes = list.map(r => ({
+      code: r.out_code || r.code || '',
+      points: r.out_points || r.points || points,
+      kind: r.out_kind || r.kind || t.kind
+    })).filter(c => c.code)
+    const html = generatedCodes.map(c =>
+      '<div class="code-item">' + c.code + '<span>' + c.kind + ' · ' + c.points + ' 积分</span></div>'
+    ).join('')
+    $('genList').innerHTML = html
+    $('genSummary').textContent = '共 ' + generatedCodes.length + ' 个 · ' + t.kind + ' · 每个 ' + points + ' 积分'
+    $('genResultWrap').classList.remove('hidden')
+    setMsg('genMsg', '已生成 ' + generatedCodes.length + ' 个' + t.kind + '激活码', 'ok')
+  }catch(e){
+    setMsg('genMsg', (e && e.message) || '生成失败，请重试', 'err')
+  }
+  $('genBtn').disabled = false
+  $('genBtn').textContent = '生成激活码'
+}
+
+async function copyGenerated(){
+  if (!generatedCodes.length){ setMsg('genMsg', '暂无可复制的激活码', 'err'); return }
+  const text = generatedCodes.map(c => c.code).join('\n')
+  try{
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text)
+    } else {
+      const ta = document.createElement('textarea')
+      ta.value = text
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    setMsg('genMsg', '已复制 ' + generatedCodes.length + ' 个激活码', 'ok')
+  }catch(e){
+    setMsg('genMsg', '复制失败，请手动选择复制', 'err')
+  }
 }
 
 async function approvePair(){
